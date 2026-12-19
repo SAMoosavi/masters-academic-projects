@@ -1,0 +1,18 @@
+{
+ "citekey": "barrett2006smtcomp",
+ "title": "Design and Results of the First Satisfiability Modulo Theories Competition (SMT-COMP 2005)",
+ "authors": [
+  "Clark Barrett",
+  "Leonardo de Moura",
+  "Aaron Stump"
+ ],
+ "year": 2005,
+ "venue": "Journal of Automated Reasoning 35(4):373-390",
+ "doi": "10.1007/s10817-006-9026-1",
+ "url": "https://doi.org/10.1007/s10817-006-9026-1",
+ "access": "paywalled",
+ "status": "MISMATCH (year/volume)",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

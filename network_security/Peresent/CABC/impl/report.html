@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>CABC: پیاده‌سازی و شبیه‌سازی</title>
+<style>
+@font-face { font-family: Vazirmatn; src: url("file:///home/sam/.config/opencode/skills/persian-writing/assets/fonts/Vazirmatn-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: Vazirmatn; src: url("file:///home/sam/.config/opencode/skills/persian-writing/assets/fonts/Vazirmatn-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: Vazirmatn; src: url("file:///home/sam/.config/opencode/skills/persian-writing/assets/fonts/Vazirmatn-Black.ttf"); font-weight: 900; }
+@font-face { font-family: Vazirmatn; src: url("file:///home/sam/.config/opencode/skills/persian-writing/assets/fonts/Vazirmatn-Medium.ttf"); font-weight: 500; }
+:root { --ink:#1f2328; --muted:#6b7280; --line:#e4e7eb; --wash:#f6f7f5; --accent:#0E5C4A; }
+* { box-sizing: border-box; }
+body {
+  font-family: Vazirmatn, sans-serif; direction: rtl; text-align: right;
+  color: var(--ink); background: #fff; margin: 0 auto; padding: 56px 64px 96px;
+  max-width: 920px; font-size: 15px; line-height: 1.95;
+}
+h1 { font-size: 28px; font-weight: 900; line-height: 1.5; margin: 0 0 18px;
+      padding-bottom: 14px; border-bottom: 2px solid var(--accent); }
+h2 { font-size: 19px; font-weight: 700; margin: 40px 0 14px; padding-top: 16px;
+      border-top: 1px solid var(--line); color: var(--accent); page-break-after: avoid; }
+p { margin: 0 0 12px; }
+strong { font-weight: 700; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+table { border-collapse: collapse; width: 100%; margin: 14px 0 20px; font-size: 13.5px;
+         direction: rtl; }
+th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: right;
+          vertical-align: top; }
+th { font-weight: 700; border-bottom: 1.5px solid var(--ink); background: var(--wash); }
+tr { page-break-inside: avoid; }
+code { font-family: "DejaVu Sans Mono", monospace; background: var(--wash); padding: 1px 5px;
+        border-radius: 3px; font-size: 12.5px; direction: ltr; display: inline-block; }
+pre { background: var(--wash); border-radius: 6px; padding: 12px 16px; overflow: auto;
+       direction: ltr; text-align: left; font-size: 12.5px; }
+pre code { background: none; padding: 0; }
+img { max-width: 100%; display: block; margin: 10px auto 4px; border: 1px solid var(--line);
+       border-radius: 6px; }
+img + em, p > img + em { }
+h2 + p img { }
+figure { margin: 0; }
+@page { size: A4; margin: 18mm 16mm; }
+@media print {
+  body { padding: 0; max-width: none; font-size: 11pt; line-height: 1.85; }
+  h1 { font-size: 20pt; }
+  h2 { font-size: 13.5pt; margin-top: 20pt; }
+  table { font-size: 9.5pt; }
+  img { page-break-inside: avoid; max-height: 78mm; width: auto; }
+}
+</style>
+</head>
+<body>
+<h1>CABC: پیاده‌سازی، شبیه‌سازی و گزارش</h1>
+<p><strong>مقاله:</strong> CABC — A Cross-Domain Authentication Method Combining Blockchain with Certificateless Signature for IIoT</p>
+<p><strong>نویسندگان:</strong> Libo Feng و همکاران</p>
+<p><strong>نشریه:</strong> Future Generation Computer Systems، جلد ۱۵۸، ۲۰۲۴، صفحه‌های ۵۱۶ تا ۵۲۹</p>
+<p><strong>DOI:</strong> 10.1016/j.future.2024.04.042</p>
+<p>این گزارش مکمل ارائهٔ کلاسی است: طرح پیشنهادی مقاله را به کد اجراکردنی تبدیل کرده، اعداد را روی همین ماشین اندازه گرفته و سه ادعای امنیتی مقاله را آزمایش کرده است. همهٔ کدها در پوشهٔ <code>impl/</code> هستند و با یک دستور اجرا می‌شوند.</p>
+<hr />
+<h2>۱. چه چیزی ساخته شد</h2>
+<table>
+<thead>
+<tr>
+<th>بخش</th>
+<th>فایل</th>
+<th>کار</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>حساب خم بیضوی</td>
+<td><code>cabc/curve.py</code></td>
+<td>جمع، دوبرابر کردن و ضرب اسکالر روی secp256r1 با مختصات ژاکوبی</td>
+</tr>
+<tr>
+<td>هش‌های H1، H2، H3</td>
+<td><code>cabc/hashes.py</code></td>
+<td>SHA-256 با برچسب جداگانه برای هر تابع و نگاشت به Z_q</td>
+</tr>
+<tr>
+<td>امضای بی‌گواهی CABC</td>
+<td><code>cabc/cls.py</code></td>
+<td>راه‌اندازی، کلید جزئی، امضا، بررسی (معادله‌های ۳٫۴ تا ۳٫۶)</td>
+</tr>
+<tr>
+<td>طرح Yeh و حمله</td>
+<td><code>cabc/yeh.py</code></td>
+<td>امضای Yeh و حملهٔ نوع اول بخش ۳٫ب مقاله</td>
+</tr>
+<tr>
+<td>کنترل اعتماد</td>
+<td><code>cabc/trust.py</code></td>
+<td>TCM و جریمه (معادله‌های ۴٫۸ تا ۴٫۱۰)</td>
+</tr>
+<tr>
+<td>زنجیر و قرارداد</td>
+<td><code>cabc/chain.py</code></td>
+<td>دفتر هش‌زنجیرشده و قرارداد SC-Verify (الگوریتم ۲)</td>
+</tr>
+<tr>
+<td>پروتکل چنددامنه‌ای</td>
+<td><code>cabc/protocol.py</code></td>
+<td>گام‌های ۱ تا ۱۰ بخش ۴ و کلید نشست (معادله‌های ۴٫۲ و ۴٫۴)</td>
+</tr>
+<tr>
+<td>اندازه‌گیری و شبیه‌سازی</td>
+<td><code>bench.py</code>، <code>sim.py</code></td>
+<td>ارقام بخش‌های ۴ تا ۶ همین گزارش</td>
+</tr>
+<tr>
+<td>نمایش زنده</td>
+<td><code>demo.py</code></td>
+<td>اجرای گام‌به‌گام با متن فارسی برای سر کلاس</td>
+</tr>
+<tr>
+<td>تست‌ها</td>
+<td><code>tests/test_cabc.py</code></td>
+<td>پنج تست assert برای امضا، حمله، اعتماد، زنجیر و پروتکل</td>
+</tr>
+</tbody>
+</table>
+<h2>۲. نگاشت معادله‌های مقاله به کد</h2>
+<table>
+<thead>
+<tr>
+<th>معادله / بخش مقاله</th>
+<th>محتوا</th>
+<th>جای پیاده‌سازی</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>۳٫۴</td>
+<td>Q = rP، h1 = H1(ID, Q, Ppub)، d = r + h1·s</td>
+<td><code>cls.partial_key</code></td>
+</tr>
+<tr>
+<td>۳٫۵</td>
+<td>h2 = H2(ID, PK, T)، h3 = H3(Req, ID, PK, T, Ppub)، τ = t⁻¹(h2(t+x) + h3·d)</td>
+<td><code>cls.sign</code></td>
+</tr>
+<tr>
+<td>۳٫۶</td>
+<td>τ·T = h2(T + PK) + h3(Q + h1·Ppub)</td>
+<td><code>cls.verify</code> (با تصحیح بند ۳)</td>
+</tr>
+<tr>
+<td>۳٫۱ تا ۳٫۳</td>
+<td>طرح Yeh و معادلهٔ بررسی آن</td>
+<td><code>yeh.partial_key</code>، <code>yeh.sign_with_partial</code>، <code>yeh.verify</code></td>
+</tr>
+<tr>
+<td>حملهٔ نوع اول (بخش ۳٫ب)</td>
+<td>PK′ = zP − ID·R − h1·Ppub و τ = t + h2·z</td>
+<td><code>yeh.forge</code></td>
+</tr>
+<tr>
+<td>۴٫۲ و ۴٫۴</td>
+<td>کلید نشست x_i·x_j·P</td>
+<td><code>protocol.handshake</code> گام‌های ۵ و ۱۰</td>
+</tr>
+<tr>
+<td>۴٫۸ تا ۴٫۱۰</td>
+<td>TCM و جریمه</td>
+<td><code>trust.Trust</code></td>
+</tr>
+<tr>
+<td>الگوریتم ۲</td>
+<td>SC-Verify: پیدا کردن توکن، بررسی امضا</td>
+<td><code>chain.SCVerify.call</code></td>
+</tr>
+<tr>
+<td>بخش ۴، گام‌های ۱ تا ۱۰</td>
+<td>دست‌دادن میان‌دامنه‌ای</td>
+<td><code>protocol.Network.handshake</code></td>
+</tr>
+</tbody>
+</table>
+<h2>۳. دو نکته که فقط با پیاده‌سازی روشن شد</h2>
+<p><strong>اول، معادلهٔ ۳٫۶ در متن چاپی یک ضریب جاافتاده دارد.</strong> متن چاپی می‌گوید
+τ·T = h2(T + PK) + h3·Q + h1·Ppub، و سطر آخر بسط درستی هم همان شکل را تکرار می‌کند؛ اما سطر میانی همان بسط
+h3(r + h1·s)P درست است و از آن h3(Q + h1·Ppub) درمی‌آید؛ الگوریتم ۲ (سطر ۱۳) هم همین نسخهٔ درست را دارد.
+پس ضریب h3 روی جملهٔ آخر لازم است؛ با فرم چاپی، امضای درست هم پذیرفته نمی‌شود. کد از نسخهٔ درست استفاده می‌کند.</p>
+<p><strong>دوم، شروع منحنی اعتماد از ۰٫۶۷ فقط با شمردن ثبت ممکن است.</strong> با فرمول ۴٫۸، دستگاه در شروع a = b = 0 دارد و ارزش اعتمادش ۰٫۵ می‌شود، نه ۰٫۶۷. عدد ۰٫۶۷ مقاله وقتی درمی‌آید که نخستین تعامل موفق (ثبت دستگاه) هم شمرده شود؛ کد همین کار را می‌کند.</p>
+<h2>۴. اندازه‌گیری روی همین ماشین</h2>
+<p>محیط: پایتون ۳٫۱۴٫۱۰، لینوکس x86-64، خم secp256r1 (مرتبهٔ q ≈ ۲^۲۵۶)، پیاده‌سازی تمام‌پایتون. میانهٔ ۱۰ اجرا:</p>
+<table>
+<thead>
+<tr>
+<th>عمل</th>
+<th>زمان (میلی‌ثانیه)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ضرب اسکالر (اسکالر ۲۵۶ بیتی)</td>
+<td>۱٫۴۵</td>
+</tr>
+<tr>
+<td>جمع نقطه</td>
+<td>۰٫۰۳</td>
+</tr>
+<tr>
+<td>وارون ضربی پیمانهٔ q</td>
+<td>۰٫۰۰۲۷</td>
+</tr>
+<tr>
+<td>H1</td>
+<td>۰٫۰۰۳۶</td>
+</tr>
+<tr>
+<td>امضا (Sign)</td>
+<td>۱٫۳۳</td>
+</tr>
+<tr>
+<td>بررسی امضا (Verify)</td>
+<td>۸٫۰۷</td>
+</tr>
+<tr>
+<td>جست‌وجوی توکن در زنجیر</td>
+<td>۰٫۰۰۵۴ میلی‌ثانیه (۵٫۳۶ میکروثانیه)</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="هزینهٔ عملیات پیاده‌شده" src="out/timings.png" /></p>
+<p><strong>این اعداد را نمی‌شود با ارقام مقاله مقایسه کرد.</strong> مقاله روی Raspberry Pi 3B+ و کتابخانهٔ C میراکل (C) اندازه گرفته؛ اینجا روی یک رایانهٔ رومیزی و با پایتون خالص است. آنچه مقایسه‌پذیر است، <strong>تعداد عملیات</strong> است:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>تعداد ضرب اسکالر</th>
+<th>تعداد جمع نقطه</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>امضا</td>
+<td>۱</td>
+<td>۰</td>
+</tr>
+<tr>
+<td>بررسی امضا (پیاده‌سازی ما)</td>
+<td>۴</td>
+<td>۳</td>
+</tr>
+<tr>
+<td>سمت دستگاه در هر احراز (امضا + کلید نشست)</td>
+<td>۲</td>
+<td>۰</td>
+</tr>
+<tr>
+<td>«سرور» در جدول ۲ مقاله (CABC)</td>
+<td>۵</td>
+<td>۲</td>
+</tr>
+</tbody>
+</table>
+<p>سمت دستگاه در پیاده‌سازی ما دقیقاً ۲ ضرب اسکالر است که با ادعای مقاله («2Tsm») می‌خواند. بررسی امضا گران‌ترین بخش است (۸٫۰۷ در برابر ۱٫۳۳ میلی‌ثانیه) و این همان دلیلی است که مقاله تأیید را به گیت‌وی و قرارداد می‌سپارد، نه به دستگاه.</p>
+<h2>۵. بازتولید رفتار اعتماد (شکل ۹ مقاله)</h2>
+<p>شبیه‌سازی صد تعامل دارد: موفق در ۱ تا ۴۹، شکست در ۵۰ تا ۶۰، موفق در ۶۱ تا ۱۰۰. مقدارهای کلیدی با پنجرهٔ ۳۰ و آستانهٔ ۰٫۶:</p>
+<table>
+<thead>
+<tr>
+<th>تعامل</th>
+<th>۱</th>
+<th>۲۰</th>
+<th>۴۹</th>
+<th>۶۰</th>
+<th>۷۰</th>
+<th>۸۰</th>
+<th>۱۰۰</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TCM</td>
+<td>۰٫۶۶۷</td>
+<td>۰٫۹۵۵</td>
+<td>۰٫۹۸۰</td>
+<td>۰٫۵۱۱</td>
+<td>۰٫۵۲۸</td>
+<td>۰٫۵۶۹</td>
+<td>۰٫۸۸۲</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="منحنی اعتماد" src="out/trust_curve.png" /></p>
+<p>شکل بازتولید می‌شود: صعود سریع از ۰٫۶۷ تا ۰٫۹۵ در ۲۰ تعامل، اشباع، افت تند با یازده شکست (از تعامل ۵۸ زیر آستانه)، و بازیابی کندتر از صعود نخست. دو تفاوت با شکل ۹ مقاله هست و هر دو از یک جای مشخص می‌آید: مقاله «Total» پنجرهٔ اخیر را عددی نمی‌دهد. پنجرهٔ ۳۰ انتخاب ماست؛ با آن، جریمه در تعامل ۹۰ که شکست‌ها از پنجره بیرون می‌روند یک‌باره صفر می‌شود و منحنی یک پله دارد. اگر پنجره کوتاه‌تر بود افت تندتر و بازیابی سریع‌تر می‌شد. پس شکل، کیفی مطابق مقاله است نه عددبه‌عدد.</p>
+<h2>۶. آزمایش حمله‌ها</h2>
+<table>
+<thead>
+<tr>
+<th>آزمایش</th>
+<th>نتیجه</th>
+<th>توضیح</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>امضای اصلی Yeh</td>
+<td>پذیرفته ✓</td>
+<td>شاهد درستی پیاده‌سازی طرح آسیب‌پذیر</td>
+</tr>
+<tr>
+<td>جعل نوع اول روی Yeh با کلید عمومی جعلی</td>
+<td>پذیرفته ✓</td>
+<td>حملهٔ مقاله بازتولید شد: PK′ = zP − ID·R − h1·Ppub</td>
+</tr>
+<tr>
+<td>همان جعل روی امضای Yeh با کلید واقعی</td>
+<td>رد ✗</td>
+<td>جعل فقط با تعویض کلید عمومی کار می‌کند</td>
+</tr>
+<tr>
+<td>شش تلاش جعل نوع اول روی CABC</td>
+<td>هیچ‌کدام پذیرفته نشد ✗</td>
+<td>جملهٔ h3 به Q و Ppub گره خورده، نه به T</td>
+</tr>
+<tr>
+<td>امضای جعلی در پروتکل</td>
+<td>رد ✗ (<code>bad-signature</code>)</td>
+<td>قرارداد SC-Verify پیش از عبور، امضا را رد می‌کند</td>
+</tr>
+<tr>
+<td>بازپخش همان پیام ۶۱ ثانیه بعد</td>
+<td>رد ✗ (<code>timestamp-out-of-window</code>)</td>
+<td>پنجرهٔ زمانی ۳۰ ثانیه</td>
+</tr>
+<tr>
+<td>دستگاه با ۱۲ شکست اخیر</td>
+<td>رد ✗ (<code>trust-below-threshold</code>)</td>
+<td>پیش از هر عملیات رمزنگاری، در گیت‌وی</td>
+</tr>
+<tr>
+<td>KGC با کلید جزئی d و حدس x = 0</td>
+<td>رد ✗</td>
+<td>برای جعل، KGC باید x را بداند؛ اسکرو کلید نداریم</td>
+</tr>
+</tbody>
+</table>
+<h2>۷. نرخ دست‌دادن</h2>
+<p>یک دست‌دادن کامل (دو امضا، دو بررسی، ثبت‌های زنجیر) ۱۸٫۲۴ میلی‌ثانیه طول می‌کشد: حدود ۵۵ دست‌دادن در ثانیه، تک‌رشته‌ای. این عدد <strong>با ۲۰۶ و ۱۶۷ تراکنش در ثانیهٔ مقاله مقایسه‌شدنی نیست</strong>: آن ارقام مربوط به Fabric روی Docker و جدا از رمزنگاری‌اند؛ اینجا یک زنجیر درون‌حافظه‌ای و یک رایانهٔ رومیزی است. عدد قابل گفتن این است که هزینهٔ رمزنگاری یک دست‌دادن روی سمت دستگاه ۲ ضرب اسکالر است و بقیهٔ بار روی گیت‌وی می‌ماند.</p>
+<h2>۸. محدودیت‌ها و تفاوت‌ها با مقاله</h2>
+<ol start="۱">
+<li><strong>یک KGC مشترک:</strong> همهٔ دامنه‌ها یک Ppub دارند. در مقاله هر دامنه KGC خودش دارد؛ در کد، Ppub پارامتر ورودی بررسی است و این تغییر ساده است.</li>
+<li><strong>رمزنگاری پیام‌های گیت‌وی (EPA و EPB):</strong> پیاده نشده. همان کاری که خود مقاله برای یکپارچگی می‌کند (برچسب V2 و V4 از هش) هست، اما محرمانگی پیام‌ها بین دو گیت‌وی پوشش داده نشده.</li>
+<li><strong>زنجیر:</strong> یک دفتر هش‌زنجیرشدهٔ درون‌حافظه‌ای است، نه Hyperledger Fabric. بنابراین ارقام TPS و تأخیر لایهٔ بلاکچین مقاله را نه تأیید می‌کند نه رد.</li>
+<li><strong>پارامترهای اعتماد:</strong> پنجرهٔ ۳۰ و آستانهٔ ۰٫۶ انتخاب ماست (همان نقدی که در اسلاید ۱۳ آمد).</li>
+<li><strong>خم:</strong> secp256r1 استاندارد است؛ مقاله نوع خم را مشخص نمی‌کند ولی از خم بیضوی بدون pairing استفاده می‌کند و کد هم هیچ pairing ندارد.</li>
+<li><strong>کلید نشست:</strong> همان x_i·x_j·P مقاله است؛ تحلیل forward secrecy ندارد.</li>
+</ol>
+<h2>۹. اجرا</h2>
+<pre><code class="language-bash">cd impl
+python tests/test_cabc.py   # پنج تست assert
+python bench.py             # زمان‌بندی و شمارش عملیات -&gt; out/results.json
+python sim.py               # اعتماد، حمله‌ها، نرخ دست‌دادن -&gt; out/
+python demo.py              # نمایش فارسی گام‌به‌گام برای سر کلاس
+</code></pre>
+<p><code>sim.py</code> و <code>build_report.py</code> به matplotlib و markdown نیاز دارند؛ روی این ماشین آن‌ها را با <code>~/.venv-cabc/bin/python</code> اجرا کنید (تست‌ها، <code>bench.py</code> و <code>demo.py</code> با پایتون خود سیستم هم اجرا می‌شوند).</p>
+<h2>۱۰. سه جمله برای سر کلاس</h2>
+<ol start="۱">
+<li>امضای بی‌گواهی را پیاده کردم؛ دستگاه فقط دو ضرب اسکالر انجام می‌دهد و KGC بدون کلید محلی دستگاه نمی‌تواند امضا جعل کند.</li>
+<li>حملهٔ نوع اول مقاله را روی طرح Yeh بازتولید کردم: با تعویض کلید عمومی، امضا روی هر پیامی پذیرفته می‌شود؛ همان حمله روی CABC رد می‌شود.</li>
+<li>کنترل اعتماد با پنجرهٔ ۳۰ همان رفتار شکل ۹ را می‌دهد: صعود تا ۰٫۹۵، افت به ۰٫۵۱ با شکست‌های پی‌درپی، و رد دستگاه پیش از صرف توان رمزنگاری.</li>
+</ol>
+<hr />
+<p><strong>مرجع:</strong> L. Feng, F. Qiu, K. Hu, B. Yu, J. Lin, S. Yao. CABC: A cross-domain authentication method combining blockchain with certificateless signature for IIoT. <em>Future Generation Computer Systems</em> 158 (2024) 516–529. doi:10.1016/j.future.2024.04.042 — بخش‌های ۳٫ب، ۳٫ج، ۴ و ۴٫ف و الگوریتم ۲.</p>
+</body>
+</html>

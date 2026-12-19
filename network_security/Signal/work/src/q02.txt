@@ -1,0 +1,242 @@
+[منبع: مقاله، بخش ۳ مدل تهدید]
+                                                                                                                       HKDF(x, const1 )
+                          fir                                     lf
+               rki+1                                                   ckir
+                                                                         i+1,0
+
+(a) KDFr , the KDF for asymmetric ratchet chain updates. dh                                cki,j+1                            mki,j
+is the DH value derived for this stage update, and the result is
+a new root key as well an output chain key.                                           (b) KDFm , the KDF for symmetric ratchet chain updates.
+                Figure 7: Key derivation functions for root keys, chaining keys, and message keys in Signal.
+
+
+
+3. Threat Models
+    We will analyse Signal in the context of a fully adversarially-controlled network. The high-level properties
+we aim to prove are secrecy and authentication of message keys. Authentication will be implicit (only the
+intended party could compute the key) rather than explicit (proof that the intended party did compute the key).
+Forward secrecy and “future” secrecy are not explicit goals; instead, derived session keys should remain secret
+under a variety of compromise scenarios, including if a long-term secret has been compromised but a medium or
+ephemeral secret has not (forward secrecy) or if state is compromised and then an uncompromised asymmetric
+stage later occurs (“future” or post-compromise secrecy [24]). We assume out-of-band verification of identity
+keys and medium-term keys, and do not consider side channel attacks.
+    The finer details of our threat model are ultimately encoded in the so-called freshness predicate, specified
+in Section 4.3 on page 16, where we provide further information on our threat model design choices.
+
+On Our Choice of Threat Model. Because at the time of writing Signal did not claim any formally-
+specified security properties, as part of our analysis we had to decide which threat model to assume. The
+README document accompanying the source code [55] states that Signal “is a ratcheting forward secrecy
+protocol that works in synchronous and asynchronous messaging environments”. A separate GitHub wiki page
+[61] provides some more goals (forward and future secrecy6 , metadata encryption and detection of message
+replay/reorder/deletion) but to the best of our knowledge no mention of message integrity or authentication is
+made other than the use of AEAD cipher modes.
+    We believe that the threat model we have chosen is realistic, although we discuss later some directions in
+which it could be strengthened. Parallels can be drawn, for example, with the TLS 1.3 standard [67, Appendix
+D], which discusses the following properties (where the network is fully adversarially-controlled, and where the
+adversary may compromise the keys of some participants).
+
+Correctness If Alice and Bob complete an exchange together then they should derive the same keys; distinct
+    exchanges should derive distinct keys.
+Secrecy If Alice and Bob complete an exchange to generate a key k , nobody other than Alice and Bob should
+    be able to learn anything about k .
+(Implicit) Authentication If Alice believes that she shares the key k with Bob, nobody other than Bob should
+    be able to learn anything about k . Note that this property is implied by secrecy.
+Forward secrecy An attacker who compromises Alice’s long-term secret after a session is complete should
+    not be able to learn anything about the keys derived in that session.
+Identity hiding A passive adversary should not learn the identity of partners to a session.
+
+It is common in the authenticated key exchange literature to assume a trusted public key infrastructure (PKI),
+though some models allow the adversary more control [18]. In Signal the PKI is combined with the network, in
+the sense that the same server distributes identity and ephemeral keys. Thus, in some sense assuming a trusted
+PKI also restricts the attacker’s control over particular sessions.
+     Some claims have been made about privacy and deniability [72] in Signal, but these are relatively abstract. In
+general, signatures are used but only for the signed pre-key in the initial handshake, meaning that an observer can
+prove that Alice sent a message [29, full deniability] to someone but perhaps not to Bob [26, peer deniability].
+     Additionally, one might consider a threat model that includes imperfect ephemeral random number generators.
+Since no static-static DH shared secret is included in Signal’s KDF, an adversary who knows all ephemeral
+  6. Future secrecy means “a leak of keys to a passive eavesdropper will be healed by introducing new DH ratchet keys” [61].
+
+
+
+
+                                                                                 13
+
+values can compute all secrets. However, Signal continuously updates state with random numbers, so we capture
+in our threat model the fact that it is possible to make some security guarantees, if some, but not all, random
+numbers are compromised.
+    The trust assumptions on the registration channel are not defined; Signal specifies a mandatory method for
+participants to verify each other’s identity keys through an out-of-band channel, but most implementations do
+not require such verification to take place before messaging can occur. Without it, an untrusted key distribution
+
+[بخش ۴.۳ تازگی و تعریف ۴]
+πui .peerprepk being set. (Recall that experiment-only variables are in sans-serif .)
+
+4.2.1. Session identifiers. We define the session identifiers sid[s] for each stage [s] of Signal in Table 2. It is
+important to note that these session identifiers only exist in our model, not in the protocol specification itself.
+We use them to we define restrictions on the adversary’s allowed behaviour in our model, so that we can make
+precise security statements: we will generally restrict the adversary from making queries against any session
+with the same session identifier as the Test session. If two sessions have equal session identifiers we say that
+they are “matching”.
+    The precise components of the session identifiers are crucial to our definition of security: the more information
+is included in the session identifier, the more specific the restriction on the adversary and hence the stronger
+the security model. In particular, we do not include identities, because they are not included in Signal’s key
+derivation or associated data of encrypted messages. This means that the unknown key share attack against
+TextSecure [37] is not considered an attack in our model: Alice’s session with Eve will have the same session
+identifier as Bob’s session with Alice.
+
+4.3. Freshness
+    From a key exchange perspective, the novelty of Signal is the different security goals of different stages’
+session keys. The subtle differences between those security goals are captured in the details of the threat model.
+Previously, we provided the adversary with powerful queries with which it can break any protocol. We now
+define the so-called freshness predicate fresh to constrain that power, effectively specifying the details of the
+threat model.
+    Our goal when defining fresh is to describe the best security condition that might be provable for each of
+Signal’s message keys based on the protocol’s design; here, “best” is with respect to the maximal combinations
+of secrets learned by the adversary. That is, we use the structure of the protocol to infer which attacks cannot
+possibly be prevented, and rule them out by restricting the adversary. Our goal is to prove that, working from
+
+
+                                                         16
+
+   ms-ind
+ExpΠ,n P ,nM ,nS ,ns
+                     (A):                                                      RevSessKey(u, i, s):
+                                                                                    i
+        $
+ 1: b ← {0, 1}
+                                                                                1: πu .rev_session[s] ← true
+                                                                                             i
+                                                                                2: return πu   .k[s]
+ 2: tested ← ⊥
+ 3: // generate long-term and semi-static keys                                 RevLongTermKey(u):
+ 4: for u = 1 to nP do                                                          1: rev_ltku ← true
+ 5:
+                       $
+        (ipku , iku ) ← KeyGen()                                                2: return iku
+ 6:     for preid = 1 to nM do                                                 RevMedTermKey(u, preid):
+                                      $
+ 7:      (prepkupreid , prekupreid ) ← MedTermKeyGen(iku )                      1: rev_mtkpreid
+                                                                                           u    ← true
+ 8: pubinfo ← (ipk1 , . . . , ipknP , prepk11 , . . . , prepknnPM )             2: return preku preid
+         $
+ 9: b0 ← ASend,Rev∗,Test (pubinfo)                                             RevRand(u, i, s):
+10: if (tested 6= ⊥) ∧ fresh(tested) ∧ b = b0 then                                  i
+                                                                                1: πu .rev_random[s] ← true
+                                                                                             i
+11:    return 1 // the adversary wins                                           2: return πu   .rand[s]
+12: else                                                                       RevState(u, i, s):
+13:    return 0 // the adversary loses                                              i
+                                                                                1: πu .rev_state[s] ← true
+                                                                                             i
+                                                                                2: return πu   .st[s]
+Send(u, i, m):
+         i
+ 1: if πu   = ⊥ then                                                           Test(u, i, s):
+ 2:    // start new session and record intended peer
+                                                                                1: // can only call Test once, and only on accepted stages
+ 3:    parse m as (peerid, preid, role)                                                                         i
+             −−→ $                                                              2: if (tested 6= ⊥) or (πu        .status[s] 6= accept) then
+ 4:     πui .rand ← {0, 1}ns ×λ                                                 3:     return ⊥
+ 5:     (πu , m0 ) ← Activate(iku , prekupreid , role, peerid; πui .rand[0])
+           i
+                                                                                4: tested ← (u, i, s)
+                                                                                5: // return real or random key depending on b
+ 6:    return m0                                                                6: if b = 0 then
+ 7: else                                                                        7:     return πui .k[s]
+ 8:    s ← πui .stage                                                           8: else
+ 9:    (πui , m0 ) ← Run(iku , prekuπi .preid , πui , m; πui .rand[s])          9:
+                                                                                            $
+                                                                                       k0 ← K
+                                     u
+10:    return m0                                                               10:     return k0
+      Figure 8: Security experiment for adversary A against multi-stage key indistinguishability security of protocol Π.
+
+
+
+the design choices made, Signal indeed achieves the best it can (without introducing further elements in the key
+derivation function).
+    We must define fresh separately for the initial stages and for subsequent ones, since additional secrets are
+introduced in later asymmetric stages. In the initial stages, our choices are based on Figure 3 on page 8. In the
+graph, the edges can be seen as the individual secrets established between initiator and responder, on which the
+secrecy of the session keys is based. If the adversary cannot learn the secret corresponding to one of these
+edges, it cannot compute the session key. The adversary can learn the secret corresponding to an edge if it can
+compromise one of the two endpoints; thus, if an adversary can learn, e.g., the initiator A’s ikA and ekA , it can
+derive the secrets corresponding to all edges. A similar observation can be made for the responder.
+    A vertex cover7 of Figure 3 gives a way for the adversary to compute the relevant session key directly. We
+can think of our freshness predicate as excluding all such vertex covers; if all DH pairs were included in the
+KDF, this would yield the standard eCK freshness predicate.
+    In stages after the initial ones, we define modified freshness conditions to capture Signal’s post-compromise
+security properties. These conditions are recursive: either the stage was fresh already, or it becomes fresh
+through the introduction of new secrets.
+    The freshness predicate fresh for our experiment works hand-in-hand with a variety of sub-predicates
+(cleantriple , cleantriple+DHE , cleanasym-ir , cleanasym-ri , cleansym-ir and cleansym-ri ) which are highly specialized
+to Signal to capture the exact type of security achieved in Signal’s different types of stages. In turn, each of
+these sub-predicates are themselves based on a variety of underlying predicates (for example, cleanEL , cleanEM ,
+and cleanEE ). These sub-predicates are introduced in Sections 4.3.1 and 4.3.2, and 4.3.3.
+Definition 4 (Validity and freshness). Let s be a stage in the ith session at agent u, and let τ = πui .type[s]
+be its type (e.g. triple, triple+DHE, . . . ) as specified in Table 2. It is is valid if it has accepted and the
+adversary has not revealed either its session key or the session key of any session with the same identifier, and
+fresh if it additionally satisfies cleanness:
+                 cleanτ (u, i, s) is defined in the following sections
+                   valid(u, i, s) = (πui .status[s] = accept) ∧ ¬πui .rev_session[s]
+                                          ∧ ∀ j : πui .sid[s] = ππj i .peerid .sid[s] =⇒ ¬ππj i .peerid .rev_session[s]
+
+[حذف حملات: KCI]
+                                                        i
+                                          ∧    ∀  j :  π   . sid[s]
+                                  
+                                  
+                                  
+                                                        u                u
+                                                                                     
+                                                 ¬ππj i .peerid .rev_random[s]
+                                  
+                                  
+                                  
+                                                u
+
+
+Excluded attacks. Recall that a vertex cover of Figure 3 on page 8 gives an attack which we rule out. Any
+cover must include one of prekB and ekA to meet the edge between them, so the only (minimal) vertex
+covers for a triple handshake are the full state of B (prekB , ikB ), the full state of A (ekA , ikA ), or the pair
+(prekB , ekA ). The former two are trivial: an agent must be able to compute its own session key, so learning
+all their secrets also allows the adversary to compute it. The final pair exists because of the lack of an edge
+in Signal between ikA and ikB , and means that an adversary who learns prekB and ekA can learn the session
+key. In particular, since the ephemeral key is not authenticated, the adversary can generate their own ekA and
+successfully impersonate A. This is the key compromise impersonation (KCI) attack of [46]; it is ruled out in
+
+[بخش ۲.۱۰ حافظه]
+   1,0 , and part of stage [asym-ir:1] which computes mk1,0 from ck1,0 (the computation of mk1,0 did not fit in
+the figure, but indeed is the output of that stage).
+    Bob does the corresponding operations shown in Figure 6 to compute the same DH shared secrets and
+the corresponding root, chain, and message keys. While symmetric updates can be triggered either by Alice
+(the session initiator) or Bob (the session responder) and thus could be as in Figure 6(c) or its horizontal flip,
+asymmetric updates can only be triggered by Alice (the session initiator) receiving a new (previously unseen)
+ratchet key from Bob (the session responder) and not the other way around, so Figure 6(d) will never be
+horizontally flipped. This means that the transmission of new ratchet keys between Alice and Bob will always
+occur in a strictly ping-pong fashion.
+
+2.10. Memory Contents
+
+    Signal is a stateful protocol, and a number of different values are available in Alice’s memory at any time.
+Alice’s global state—shared between all of her sessions—contains four different collections of values: identity
+keys (Alice’s own identity private key, and the identity public keys of all her peers), signed prekeys, ephemeral
+keys, and a list of all sessions.
+    Furthermore, each session in the collection of sessions above contains the keys used by the protocol.
+Specifically, a session always has its agent’s identity private key and its peer’s identity public key, a current
+root and sending chain key, and a current ratchet key. In addition, it has some number of receiving chain and
+message keys, corresponding to out-of-order messages not yet received from the peer.
+    In Section 4, we will need to address specific values in the memory of specific sections, which detailed in
+Table 2.
+
+
+
+
+                                                         11
+
+ (a) Each party’s registration phase (at install time), over an authentic channel                                            (Section 2.6)
+  Party P                                                                                                                        Server S
+              $
+ ikP , prekP ← Zq
+                  $                     P, ipkP , prepkP , SignikP (prepkP ), multiple eprepkP
+ multiple eprekP ← Zq

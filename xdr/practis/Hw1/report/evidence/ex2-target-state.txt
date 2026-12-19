@@ -1,0 +1,6 @@
+-rw-r----- 1 oracle oracle 0 Nov  1 16:08 /tmp/proof-14882
+uid=1000(oracle) gid=1000(oracle) groups=1000(oracle)
+NAME="Oracle Linux Server"
+VERSION="7.4"
+ID="ol"
+sh: ps: command not found

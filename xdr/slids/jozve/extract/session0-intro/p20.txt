@@ -1,0 +1,155 @@
+Direction
+
+Timestamp
+
+Src IP
+
+Dst IP
+
+HTTP Host
+
+Method
+
+URL Path
+
+Status
+
+Req Size
+
+Resp Size
+
+▶ Client →
+Server
+
+2025-09-19
+10:00:00
+
+10.0.0.5
+
+172.217.0.46
+
+www.google.com
+
+GET
+
+/search?q=sec
+
+—
+
+680
+
+—
+
+◀ Server →
+Client
+
+2025-09-19
+10:00:01
+
+172.217.0.46
+
+10.0.0.5
+
+www.google.com
+
+—
+
+—
+
+200
+
+—
+
+4500
+
+▶ Client →
+Server
+
+2025-09-19
+10:00:15
+
+10.0.0.5
+
+172.217.0.46
+
+malicious.evil.com
+
+POST
+
+/api/data
+
+—
+
+720
+
+—
+
+◀ Server →
+Client
+
+2025-09-19
+10:00:16
+
+172.217.0.46
+
+10.0.0.5
+
+malicious.evil.com
+
+—
+
+—
+
+200
+
+—
+
+3500
+
+▶ Client →
+Server
+
+2025-09-19
+10:02:30
+
+10.0.0.5
+
+172.217.0.46
+
+malicious.evil.com
+
+GET
+
+/api/steal
+
+—
+
+650
+
+—
+
+◀ Server →
+Client
+
+2025-09-19
+10:02:31
+
+172.217.0.46
+
+10.0.0.5
+
+malicious.evil.com
+
+—
+
+—
+
+404
+
+—
+
+250
+
+.واقعیت آنچه اتفاق افتاده بود
+
+

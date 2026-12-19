@@ -1,0 +1,6 @@
+افق پیاده سازی ناظر در گزارش اولیه
+While the design of the reference validation mechanism will not result
+in an operating system per se, it should help provide a foundation
+upon which a secure operating system can be developed .
+
+

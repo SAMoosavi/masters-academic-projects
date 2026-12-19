@@ -1,0 +1,15 @@
+TCB نقد طنزآلود
+The irony of the TCB concept was that it was supposed to be a small,
+pristine security core that we trust to keep the rest of the system
+secure; but in practice, as designers saw that no real operating system
+could function without messy code, bug-ridden drivers, and complex
+features, they were forced to stretch and expand the definition of the
+TCB until it effectively encompassed the entire multi-million-line, flawridden operating system.
+Rather than securing the system, they widened the circle of trust to
+include every dubious and unsecure piece of code just to pass the
+standard on paper—a bitter irony where the term “Trusted Computing
+Base” became synonymous with “whatever we don’t have the patience
+to secure but have no choice except to trust.”
+Lipner, Steven B. "The birth and death of the orange book." IEEE Annals of the History of Computing 37, no. 2 (2015): 19-31.
+
+

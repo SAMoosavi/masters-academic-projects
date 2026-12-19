@@ -1,0 +1,16 @@
+{
+ "citekey": "klein2014proofeng",
+ "title": "Proof Engineering Considered Essential",
+ "authors": [
+  "Gerwin Klein"
+ ],
+ "year": 2014,
+ "venue": "FM 2014: Formal Methods, LNCS, 16-21",
+ "doi": "10.1007/978-3-319-06410-9_2",
+ "url": "https://doi.org/10.1007/978-3-319-06410-9_2",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "d2dc95b20f4b51231a21b1b306db0888a82bd6b31cbb73f0efff05cc8fc245fc",
+ "pdf": "sam-work/papers/klein2014proofeng.pdf"
+}

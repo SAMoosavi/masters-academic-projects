@@ -1,0 +1,17 @@
+{
+ "citekey": "marquessilva1999grasp",
+ "title": "GRASP: A Search Algorithm for Propositional Satisfiability",
+ "authors": [
+  "Joao P. Marques-Silva",
+  "Karem A. Sakallah"
+ ],
+ "year": 1999,
+ "venue": "IEEE Transactions on Computers 48(5):506-521",
+ "doi": "10.1109/12.769433",
+ "url": "https://doi.org/10.1109/12.769433",
+ "access": "paywalled",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

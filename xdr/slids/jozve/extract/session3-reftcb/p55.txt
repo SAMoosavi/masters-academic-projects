@@ -1,0 +1,6 @@
+‪seL4 + CHERI = Stronger
+‪Reference Monitor
+تیم ‪ seL4در ‪Data61 CSIROو همکارانش ‪seL4را برای اجرا روی سختافزارهای دارای قابلیت ‪CHERI
+مثالً ‪CHERI-RISC-Vپورت کردهاند‪.محققان در حال اثبات فرمال امنیت این ترکیب هستند‪.
+
+

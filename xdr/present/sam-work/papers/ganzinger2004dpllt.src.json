@@ -1,0 +1,20 @@
+{
+ "citekey": "ganzinger2004dpllt",
+ "title": "DPLL(T): Fast Decision Procedures",
+ "authors": [
+  "Harald Ganzinger",
+  "George Hagen",
+  "Robert Nieuwenhuis",
+  "Albert Oliveras",
+  "Cesare Tinelli"
+ ],
+ "year": 2004,
+ "venue": "Computer Aided Verification (CAV 2004), LNCS, 175-188",
+ "doi": "10.1007/978-3-540-27813-9_14",
+ "url": "https://doi.org/10.1007/978-3-540-27813-9_14",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "22442ada65d1d81bd25a9312a4dd6f9c40a9d43230c5a1ecf43a3e72fdb938b1",
+ "pdf": "sam-work/papers/ganzinger2004dpllt.pdf"
+}

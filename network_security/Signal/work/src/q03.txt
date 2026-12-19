@@ -1,0 +1,188 @@
+[منبع: مقاله، بخش ۳]
+                                                                                                                       HKDF(x, const1 )
+                          fir                                     lf
+               rki+1                                                   ckir
+                                                                         i+1,0
+
+(a) KDFr , the KDF for asymmetric ratchet chain updates. dh                                cki,j+1                            mki,j
+is the DH value derived for this stage update, and the result is
+a new root key as well an output chain key.                                           (b) KDFm , the KDF for symmetric ratchet chain updates.
+                Figure 7: Key derivation functions for root keys, chaining keys, and message keys in Signal.
+
+
+
+3. Threat Models
+    We will analyse Signal in the context of a fully adversarially-controlled network. The high-level properties
+we aim to prove are secrecy and authentication of message keys. Authentication will be implicit (only the
+intended party could compute the key) rather than explicit (proof that the intended party did compute the key).
+Forward secrecy and “future” secrecy are not explicit goals; instead, derived session keys should remain secret
+under a variety of compromise scenarios, including if a long-term secret has been compromised but a medium or
+ephemeral secret has not (forward secrecy) or if state is compromised and then an uncompromised asymmetric
+stage later occurs (“future” or post-compromise secrecy [24]). We assume out-of-band verification of identity
+keys and medium-term keys, and do not consider side channel attacks.
+    The finer details of our threat model are ultimately encoded in the so-called freshness predicate, specified
+in Section 4.3 on page 16, where we provide further information on our threat model design choices.
+
+On Our Choice of Threat Model. Because at the time of writing Signal did not claim any formally-
+specified security properties, as part of our analysis we had to decide which threat model to assume. The
+README document accompanying the source code [55] states that Signal “is a ratcheting forward secrecy
+protocol that works in synchronous and asynchronous messaging environments”. A separate GitHub wiki page
+[61] provides some more goals (forward and future secrecy6 , metadata encryption and detection of message
+replay/reorder/deletion) but to the best of our knowledge no mention of message integrity or authentication is
+made other than the use of AEAD cipher modes.
+    We believe that the threat model we have chosen is realistic, although we discuss later some directions in
+which it could be strengthened. Parallels can be drawn, for example, with the TLS 1.3 standard [67, Appendix
+D], which discusses the following properties (where the network is fully adversarially-controlled, and where the
+adversary may compromise the keys of some participants).
+
+Correctness If Alice and Bob complete an exchange together then they should derive the same keys; distinct
+    exchanges should derive distinct keys.
+Secrecy If Alice and Bob complete an exchange to generate a key k , nobody other than Alice and Bob should
+    be able to learn anything about k .
+(Implicit) Authentication If Alice believes that she shares the key k with Bob, nobody other than Bob should
+    be able to learn anything about k . Note that this property is implied by secrecy.
+Forward secrecy An attacker who compromises Alice’s long-term secret after a session is complete should
+    not be able to learn anything about the keys derived in that session.
+Identity hiding A passive adversary should not learn the identity of partners to a session.
+
+It is common in the authenticated key exchange literature to assume a trusted public key infrastructure (PKI),
+though some models allow the adversary more control [18]. In Signal the PKI is combined with the network, in
+the sense that the same server distributes identity and ephemeral keys. Thus, in some sense assuming a trusted
+PKI also restricts the attacker’s control over particular sessions.
+     Some claims have been made about privacy and deniability [72] in Signal, but these are relatively abstract. In
+general, signatures are used but only for the signed pre-key in the initial handshake, meaning that an observer can
+prove that Alice sent a message [29, full deniability] to someone but perhaps not to Bob [26, peer deniability].
+     Additionally, one might consider a threat model that includes imperfect ephemeral random number generators.
+Since no static-static DH shared secret is included in Signal’s KDF, an adversary who knows all ephemeral
+  6. Future secrecy means “a leak of keys to a passive eavesdropper will be healed by introducing new DH ratchet keys” [61].
+
+
+
+
+                                                                                 13
+
+values can compute all secrets. However, Signal continuously updates state with random numbers, so we capture
+in our threat model the fact that it is possible to make some security guarantees, if some, but not all, random
+
+[انتخاب مدل]
+in our threat model the fact that it is possible to make some security guarantees, if some, but not all, random
+numbers are compromised.
+    The trust assumptions on the registration channel are not defined; Signal specifies a mandatory method for
+participants to verify each other’s identity keys through an out-of-band channel, but most implementations do
+not require such verification to take place before messaging can occur. Without it, an untrusted key distribution
+server can impersonate any agent.
+    Signal’s mechanisms suggest a lot of effort has been invested to protect against the loss of secrects used in
+specific communications. If the corresponding threat model is an attacker gaining (temporary) access to the
+device, it becomes crucial if certain previous secrets and decrypted messages can be accessed by the attacker or
+not: generating new message keys is of no use if the old ones are still recoverable. This, in turn, depends on
+whether deletion of messages and previous secrets has been effective. This is known to be a hard problem,
+especially on flash-based storage media [66], which are commonly used on mobile phones.
+
+4. Security Model
+In this section we present a security model for multi-stage key exchange, which we then apply to model
+Signal’s initial key exchange as well as its ratcheting scheme. Our model allows multiple parties to execute
+multiple, concurrent sessions; each session has multiple stages. For Signal, the session represents a single chat
+between two parties, and each stage represents a new application of the ratchet. Figure 6 depicts, roughly, a
+single session. There are three types of stage in Signal: the initial key exchange, asymmetric ratcheting, and
+symmetric ratcheting. In addition, ratcheting stages differ based on whether they are used for generating keys
+for the initiator to send to the responder (denoted -ir) or vice versa (denoted -ri). For our purposes, every stage
+generates a session key; depending on the stage, this will be either the sending or the receiving message key.
+On the choice of model. We choose to study the security of Signal in the traditional key exchange notion of key
+indistinguishability [7, 8] (albeit a multi-stage variant), as opposed to a monolithic secure channel notion such
+as authenticated and confidential channel establishment (ACCE) [43]. It is often preferable to analyze the key
+
+[شناسه نشست و UKS]
+      i
+  • πu .rev_session[s] ∈ {true, false}: whether RevSessKey(u, i, s) was called or not; default false
+      i
+  • πu .rev_random[s] ∈ {true, false}: whether RevRand(u, i, s) was called or not; default false
+      i
+  • πu .rev_state[s] ∈ {true, false}: whether RevState(u, i, s) was called or not; default false
+
+We are working in the post-specified peer model, where the peer’s identity can be learned by the actor during
+the execution of the protocol, by virtue of learning the peer’s public key; and similarly for the peer’s semi-static
+key. (In Signal, the initiator will be activated with the identifier of their intended peer, but the responder will
+only learn the identity of their intended peer during protocol execution.) Certain aspects of the experiment
+require the administrative index of the corresponding key, and thus, we assume that πui .peerid is set to the
+corresponding identity upon πui .peeripk being set; and similarly for the semi-static key index πui .peerpreid upon
+πui .peerprepk being set. (Recall that experiment-only variables are in sans-serif .)
+
+[محدودیت‌ها]
+we conclude:
+                                                                             
+         cleanasym-ri (u, i, [asym-ri:x − 1]) ∧ cleanstate (u, i, [asym-ir:x]) ∨ cleanEE (u, i, x − 1, x − 1)
+
+and a similar argument holds.
+     We must also consider the case that the Test query was issued against an asymmetric stage of type asym-ir
+i.e. a stage used to derive keys for the initiator to encrypt for the responder. The argument in this case is
+analogous but the cleanness predicates are subtly different and again vary depending on whether the stage is the
+first of its type. However, the core argument remains the same: we replace certain keys in the Tested session
+
+
+
+                                                             22
+
+with values from the GDH challenger, in such a way that distinguishing session keys from random would give
+a GDH advantage.
+Case 5: Symmetric ratchet. Finally, we consider symmetric stages. We partition into two cases:
+ (i) the first symmetric stage y = 1, where security follows from the asymmetric stage before it (which could
+     be either the initial handshake or an asymmetric stage)
+(ii) a later symmetric stage y > 1, where security follows from cleanness of the previous symmetric update
+Conclusion. The theorem follows by summing probabilities.
+
+6. Limitations
+   As a first analysis of a complex protocol, we have chosen (some) simplicity over a full analysis of all of
+Signal’s features. We hope that our presentation and model can serve as a starting point for future analyses.
+   We discuss here some of the features included in Signal which we have explicitly chosen not to model and
+observe limitations of our results.
+
+Protocol Components. Non-Signal library components. The open-source libraries contain various sections of
+code which are not considered part of the Signal protocol. For example, the “header encryption” variant of the
+Double Ratchet is used by Pond and included in the reference implementation, but not used by Signal itself.
+Likewise, there is support for online key exchanges instead of via the prekey server. As these components are
+not intended to be part of the Signal protocol, we do not analyse them.
+Out-of-band key verification. To reduce the trust requirements on the prekey server, Signal supports a fingerprint
+mechanism for verifying public keys through an out-of-band channel. We simply assume that long-term and
+medium-term public key distribution is honest, and do not analyse the out-of-band verification channel.
+Same key for Ed25519 signing and Curve25519 DH. Signal uses the same key ik for DH agreement and for
+signing the medium-term prekeys9 . [28, 60] prove security of a similar scheme under the Gap-DH assumption,
+effectively showing that the signatures can be simulated using the hashing random oracle. We conjecture a
+similar argument could apply here, but do not prove it; instead, we omit the signatures from consideration and
+enforce authentication of the prekeys in the game. This enforced authentication means we do not capture the
+class of attacks in which the adversary corrupts an identity key and then inserts a malicious signed pre-key.
+Out-of-order decryption. To decrypt out-of-order messages, users must store message keys until the messages
+arrive, reducing their forward security. As discussed in Section 5 we do not consider this storage.
+Simultaneous session initiation. Signal has a mechanism to deal silently with the case that Alice and Bob
+simultaneously initiate a session with each other. Roughly, when an agent detects that this has happened they
+deterministically choose one party as the initiator (e.g. by sorting identity public keys and choosing the smaller),
+and then complete the session as if the other party had not acted. This requires a certain amount of trial and
+error: agents maintain multiple states for each peer, and attempt decryption of incoming messages in all of
+them. We do not consider this mechanism.
+
+Other Security Goals and Threats. Our model describes key indistinguishability of two-party multi-stage key
+exchange protocols. There are other security and functionality goals which Signal may address but which we do
+not study, including: group messaging properties10 , message sharing across multiple devices, voice and video
+call security, protocol efficiency (e.g. 0-round-trip modes), privacy, and deniability.
+Implementation-specific threats. We make various assumptions on the components used by the protocol. In
+particular, we do not consider specific implementations of primitives (e.g. the particular choice of curve), instead
+assuming standard security properties. We also do not consider side-channel attacks.
+Tightness of the security reduction. As pointed out in [2], a limitation of conventional game hopping proofs
+for AKE protocols is that they do not provide tight reductions. The underlying reason is that the reductions
+depend on guessing the specific party and session under attack. In the case of a widely deployed protocol with
+huge amounts of sessions, such as Signal, this leads to an extremely non-tight reduction. While [2] develops
+some new AKE protocols with tight reductions, their protocols are non-standard in their setup and assumptions.
+In particular, there is currently no known technique for constructing a tight reduction that is applicable to the
+Signal protocol. As a result, our analysis has a significantly large factor in the non-tightness of our security
+reduction. Specifically, we lose at minimum a factor of (nP 2 · nS ) to our reduction to the Gap Diffie-Hellman
+assumption. Unfortunately, attempting to instantiate the Signal protocol with parameter sizes that our analysis
+suggests would be secure would not be compatible with parameter sizes that Signal implementations currently
+   9. This is done in practise by reinterpreting the Curve25519 point as an Ed25519 key, and computing an EdDSA signature.
+   10. The implementation of group messaging is not specified at the protocol layer. If it is implemented using multiple pairwise sessions,
+its security may follow in a relatively straightforward fashion—however, there are many other possible security properties which might be
+desired, such as transcript consistency.
+
+
+
+                                                                   23
+
+use. Indeed, implementing Signal with such parameter sizes would incur significantly more computational cost,

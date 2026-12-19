@@ -1,0 +1,18 @@
+{
+ "citekey": "nipkow2002isabelle",
+ "title": "Isabelle/HOL: A Proof Assistant for Higher-Order Logic",
+ "authors": [
+  "Tobias Nipkow",
+  "Lawrence C. Paulson",
+  "Markus Wenzel"
+ ],
+ "year": 2002,
+ "venue": "Lecture Notes in Computer Science 2283, Springer (book)",
+ "doi": "10.1007/3-540-45949-9",
+ "url": "https://doi.org/10.1007/3-540-45949-9",
+ "access": "paywalled",
+ "status": "VERIFIED (authors metadata-only)",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

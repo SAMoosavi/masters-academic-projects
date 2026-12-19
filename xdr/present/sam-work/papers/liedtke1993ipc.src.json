@@ -1,0 +1,16 @@
+{
+ "citekey": "liedtke1993ipc",
+ "title": "Improving IPC by Kernel Design",
+ "authors": [
+  "Jochen Liedtke"
+ ],
+ "year": 1993,
+ "venue": "Proc. 14th ACM Symposium on Operating Systems Principles (SOSP 1993), 175-188",
+ "doi": "10.1145/168619.168633",
+ "url": "https://doi.org/10.1145/168619.168633",
+ "access": "paywalled",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

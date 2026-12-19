@@ -1,0 +1,32 @@
+نیازمندی های یک سیستم تشخیص نفوذ
+یک مهاجم دسترسی ادمین را به دست میآورد و عامل میزبان را غیرفعال
+میکند یا پیکربندی آن را تغییر میدهد و عمالً سیستم را نسبت به فعالیت
+.خود کور میکند
+Self-protection
+• Self-Monitoring &
+Self-Healing
+• Immutable/Versioned Rule
+Sets + Rule Signatures (both)
+• Tamper-Evident Local Logs:
+Append-Only + Merkle Trees
+(both)
+• Redundancy
+• Kernel driver
+• Runtime Integrity Checks &
+Anti-Debugging (both)
+• Secure update
+
+Boot/OS protection
+▪ Process protection
+▪ Watchdog monitoring
+
+• پیوسته اجرا شود
+• مقاوم در برابر خطا
+• مقاوم در برابر براندازی
+
+Anti-evasion
+• Handle encryption
+• State fullness
+• …
+
+

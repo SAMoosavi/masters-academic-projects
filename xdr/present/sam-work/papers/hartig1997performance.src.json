@@ -1,0 +1,20 @@
+{
+ "citekey": "hartig1997performance",
+ "title": "The Performance of micro-kernel-based Systems",
+ "authors": [
+  "Hermann Hartig",
+  "Michael Hohmuth",
+  "Jochen Liedtke",
+  "Sebastian Schonberg",
+  "Jean Wolter"
+ ],
+ "year": 1997,
+ "venue": "Proc. 16th ACM Symposium on Operating Systems Principles (SOSP 1997), 66-77",
+ "doi": "10.1145/268998.266660",
+ "url": "https://doi.org/10.1145/268998.266660",
+ "access": "open",
+ "status": "MISMATCH (DOI)",
+ "retrieved": "2026-11-12",
+ "sha256": "060396ea388df579367dfa9fd31d108e908862a1c359f4b4e0b3be0f1f4288d5",
+ "pdf": "sam-work/papers/hartig1997performance.pdf"
+}

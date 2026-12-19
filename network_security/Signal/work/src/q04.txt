@@ -1,0 +1,357 @@
+[منبع: مقاله، بخش ۳]
+                                                                                                                       HKDF(x, const1 )
+                          fir                                     lf
+               rki+1                                                   ckir
+                                                                         i+1,0
+
+(a) KDFr , the KDF for asymmetric ratchet chain updates. dh                                cki,j+1                            mki,j
+is the DH value derived for this stage update, and the result is
+a new root key as well an output chain key.                                           (b) KDFm , the KDF for symmetric ratchet chain updates.
+                Figure 7: Key derivation functions for root keys, chaining keys, and message keys in Signal.
+
+
+
+3. Threat Models
+    We will analyse Signal in the context of a fully adversarially-controlled network. The high-level properties
+we aim to prove are secrecy and authentication of message keys. Authentication will be implicit (only the
+intended party could compute the key) rather than explicit (proof that the intended party did compute the key).
+Forward secrecy and “future” secrecy are not explicit goals; instead, derived session keys should remain secret
+under a variety of compromise scenarios, including if a long-term secret has been compromised but a medium or
+ephemeral secret has not (forward secrecy) or if state is compromised and then an uncompromised asymmetric
+stage later occurs (“future” or post-compromise secrecy [24]). We assume out-of-band verification of identity
+keys and medium-term keys, and do not consider side channel attacks.
+    The finer details of our threat model are ultimately encoded in the so-called freshness predicate, specified
+in Section 4.3 on page 16, where we provide further information on our threat model design choices.
+
+On Our Choice of Threat Model. Because at the time of writing Signal did not claim any formally-
+specified security properties, as part of our analysis we had to decide which threat model to assume. The
+README document accompanying the source code [55] states that Signal “is a ratcheting forward secrecy
+protocol that works in synchronous and asynchronous messaging environments”. A separate GitHub wiki page
+[61] provides some more goals (forward and future secrecy6 , metadata encryption and detection of message
+replay/reorder/deletion) but to the best of our knowledge no mention of message integrity or authentication is
+made other than the use of AEAD cipher modes.
+    We believe that the threat model we have chosen is realistic, although we discuss later some directions in
+which it could be strengthened. Parallels can be drawn, for example, with the TLS 1.3 standard [67, Appendix
+D], which discusses the following properties (where the network is fully adversarially-controlled, and where the
+adversary may compromise the keys of some participants).
+
+Correctness If Alice and Bob complete an exchange together then they should derive the same keys; distinct
+    exchanges should derive distinct keys.
+Secrecy If Alice and Bob complete an exchange to generate a key k , nobody other than Alice and Bob should
+    be able to learn anything about k .
+(Implicit) Authentication If Alice believes that she shares the key k with Bob, nobody other than Bob should
+    be able to learn anything about k . Note that this property is implied by secrecy.
+Forward secrecy An attacker who compromises Alice’s long-term secret after a session is complete should
+    not be able to learn anything about the keys derived in that session.
+Identity hiding A passive adversary should not learn the identity of partners to a session.
+
+It is common in the authenticated key exchange literature to assume a trusted public key infrastructure (PKI),
+though some models allow the adversary more control [18]. In Signal the PKI is combined with the network, in
+the sense that the same server distributes identity and ephemeral keys. Thus, in some sense assuming a trusted
+PKI also restricts the attacker’s control over particular sessions.
+     Some claims have been made about privacy and deniability [72] in Signal, but these are relatively abstract. In
+general, signatures are used but only for the signed pre-key in the initial handshake, meaning that an observer can
+prove that Alice sent a message [29, full deniability] to someone but perhaps not to Bob [26, peer deniability].
+     Additionally, one might consider a threat model that includes imperfect ephemeral random number generators.
+Since no static-static DH shared secret is included in Signal’s KDF, an adversary who knows all ephemeral
+  6. Future secrecy means “a leak of keys to a passive eavesdropper will be healed by introducing new DH ratchet keys” [61].
+
+
+
+
+                                                                                 13
+
+values can compute all secrets. However, Signal continuously updates state with random numbers, so we capture
+in our threat model the fact that it is possible to make some security guarantees, if some, but not all, random
+numbers are compromised.
+    The trust assumptions on the registration channel are not defined; Signal specifies a mandatory method for
+participants to verify each other’s identity keys through an out-of-band channel, but most implementations do
+not require such verification to take place before messaging can occur. Without it, an untrusted key distribution
+
+[بخش ۴]
+key mk, , it saves that as the session key (k ) and sets the stage’s status to accept.
+
+
+                                                         15
+
+4.2. Key Indistinguishability Experiment
+    Having defined a multi-stage key exchange protocol, we can now set up the experiment for key indistin-
+guishability. As is typical in key exchange security models, the experiment establishes long-term keys and then
+allows the adversary to interact with the system. The adversary can direct parties to start sessions with particular
+medium-term keys, and can control the delivery of messages to parties (including modifying, dropping, delaying,
+and inserting messages). The adversary can learn various long-term or per-session secret information from
+parties via reveal queries, and at any point can choose a single stage of a single session to “test”. They are then
+given either the real session key from this stage, or a random key from the same keyspace, and asked to decide
+which was given. If they decide correctly, we say they win the experiment. This is formalized in the following
+definition and corresponding experiment.
+Definition 3 (Multi-stage key indistinguishability). Let Π be a key exchange protocol. Let nP , nM , nS , ns ∈ N.
+Let A be a probabilistic algorithm that runs in time polynomial in the security parameter. Define
+                                                            h                            i
+                         Advms-ind
+                             Π,nP ,nM ,nS ,ns (A) = |2 · Pr   Expms-ind
+                                                                 Π,nP ,nM ,nS ,ns (A) = 1  − 1|
+
+where the security experiment Expms-ind
+                                     Π,nP ,nM ,nS ,ns (A) is as defined in Figure 8. Note nS and ns are upper bounds
+on the number of sessions per party and number of stages per session that can be established. We call an
+adversary efficient if it runs in time polynomial in the security parameter.
+Note that Expms-ind includes the following global variables:
+  • b: a challenge bit
+  • tested = (u, i, s) or ⊥: recording the inputs to the query Test(u, i, s) or ⊥ if no Test query has happened
+Furthermore, Expms-ind extends the per-session state πui with the following experiment variables:
+      i                     λ                      i
+  • πu .rand[s] ∈ {0, 1} : random coins for πu ’s sth stage
+      i
+  • πu .preid ∈ {1, . . . , nM }: the index of the owner’s medium-term key to use
+      i
+  • πu .peerpreid ∈ {1, . . . , nM }: the index of the alleged peer’s medium-term key
+      i
+  • πu .rev_session[s] ∈ {true, false}: whether RevSessKey(u, i, s) was called or not; default false
+      i
+  • πu .rev_random[s] ∈ {true, false}: whether RevRand(u, i, s) was called or not; default false
+
+[قضیه ۱]
+nothing.
+     After that, there are two cases: Run is either invoked to process an incoming message, or to encrypt an
+outgoing one. We distinguish between incoming ratchet public keys (causing asymmetric updates) and incoming
+messages (causing symmetric updates).
+  (i) Outgoing message. Perform a symmetric sending update, modifying the current sending chain key and
+      using the resulting message key as the session key (left side of Figure 6(c)).
+ (ii) Incoming ratchet public key. If this ratchet public key has not been processed before, perform an asymmetric
+      update using it to derive new sending and receiving chain keys as in Figure 6(d). Advance both chains by
+      one step, and output the message keys as the session key for the two asymmetric sub-stages as indicated
+      in the figure.
+
+[محدودیت‌ها]
+we conclude:
+                                                                             
+         cleanasym-ri (u, i, [asym-ri:x − 1]) ∧ cleanstate (u, i, [asym-ir:x]) ∨ cleanEE (u, i, x − 1, x − 1)
+
+and a similar argument holds.
+     We must also consider the case that the Test query was issued against an asymmetric stage of type asym-ir
+i.e. a stage used to derive keys for the initiator to encrypt for the responder. The argument in this case is
+analogous but the cleanness predicates are subtly different and again vary depending on whether the stage is the
+first of its type. However, the core argument remains the same: we replace certain keys in the Tested session
+
+
+
+                                                             22
+
+with values from the GDH challenger, in such a way that distinguishing session keys from random would give
+a GDH advantage.
+Case 5: Symmetric ratchet. Finally, we consider symmetric stages. We partition into two cases:
+ (i) the first symmetric stage y = 1, where security follows from the asymmetric stage before it (which could
+     be either the initial handshake or an asymmetric stage)
+(ii) a later symmetric stage y > 1, where security follows from cleanness of the previous symmetric update
+Conclusion. The theorem follows by summing probabilities.
+
+6. Limitations
+   As a first analysis of a complex protocol, we have chosen (some) simplicity over a full analysis of all of
+Signal’s features. We hope that our presentation and model can serve as a starting point for future analyses.
+   We discuss here some of the features included in Signal which we have explicitly chosen not to model and
+observe limitations of our results.
+
+Protocol Components. Non-Signal library components. The open-source libraries contain various sections of
+code which are not considered part of the Signal protocol. For example, the “header encryption” variant of the
+Double Ratchet is used by Pond and included in the reference implementation, but not used by Signal itself.
+Likewise, there is support for online key exchanges instead of via the prekey server. As these components are
+not intended to be part of the Signal protocol, we do not analyse them.
+Out-of-band key verification. To reduce the trust requirements on the prekey server, Signal supports a fingerprint
+mechanism for verifying public keys through an out-of-band channel. We simply assume that long-term and
+medium-term public key distribution is honest, and do not analyse the out-of-band verification channel.
+Same key for Ed25519 signing and Curve25519 DH. Signal uses the same key ik for DH agreement and for
+signing the medium-term prekeys9 . [28, 60] prove security of a similar scheme under the Gap-DH assumption,
+effectively showing that the signatures can be simulated using the hashing random oracle. We conjecture a
+similar argument could apply here, but do not prove it; instead, we omit the signatures from consideration and
+enforce authentication of the prekeys in the game. This enforced authentication means we do not capture the
+class of attacks in which the adversary corrupts an identity key and then inserts a malicious signed pre-key.
+Out-of-order decryption. To decrypt out-of-order messages, users must store message keys until the messages
+arrive, reducing their forward security. As discussed in Section 5 we do not consider this storage.
+Simultaneous session initiation. Signal has a mechanism to deal silently with the case that Alice and Bob
+simultaneously initiate a session with each other. Roughly, when an agent detects that this has happened they
+deterministically choose one party as the initiator (e.g. by sorting identity public keys and choosing the smaller),
+and then complete the session as if the other party had not acted. This requires a certain amount of trial and
+error: agents maintain multiple states for each peer, and attempt decryption of incoming messages in all of
+them. We do not consider this mechanism.
+
+Other Security Goals and Threats. Our model describes key indistinguishability of two-party multi-stage key
+exchange protocols. There are other security and functionality goals which Signal may address but which we do
+not study, including: group messaging properties10 , message sharing across multiple devices, voice and video
+call security, protocol efficiency (e.g. 0-round-trip modes), privacy, and deniability.
+Implementation-specific threats. We make various assumptions on the components used by the protocol. In
+particular, we do not consider specific implementations of primitives (e.g. the particular choice of curve), instead
+assuming standard security properties. We also do not consider side-channel attacks.
+
+[پیوست A: فرض‌های سختی و ROM]
+[65]    Bertram Poettering and Paul Rösler. “Towards Bidirectional Ratcheted Key Exchange”. In: Advances in Cryptology - CRYPTO 2018
+       - 38th Annual International Cryptology Conference, Santa Barbara, CA, USA, August 19-23, 2018, Proceedings, Part I. Vol. 10991.
+        Lecture Notes in Computer Science. Springer, 2018, pp. 3–32. ISBN: 978-3-319-96883-4. URL: https://doi.org/10.1007/978-3-319-
+        96884-1%5C_1.
+[66]    J. Reardon, D. Basin, and S. Capkun. “SoK: Secure Data Deletion”. In: Security and Privacy (SP), 2013 IEEE Symposium on. May
+        2013, pp. 301–315.
+[67]    Eric Rescorla. The Transport Layer Security (TLS) Protocol Version 1.3. Internet-Draft draft-ietf-tls-tls13-14. July 2016. URL:
+        http://www.ietf.org/internet-drafts/draft-ietf-tls-tls13-14.txt.
+[68]    Phillip Rogaway. “Authenticated-Encryption With Associated-Data”. In: ACM CCS 2002. ACM Press, Nov. 2002, pp. 98–107.
+[69]    Paul Rösler, Christian Mainka, and Jörg Schwenk. “More is Less: On the End-to-End Security of Group Chats in Signal, WhatsApp,
+        and Threema”. In: 2018 IEEE European Symposium on Security and Privacy, EuroS&P 2018, London, United Kingdom, April
+       24-26, 2018. IEEE, 2018, pp. 415–429. ISBN: 978-1-5386-4228-3. URL: https://doi.org/10.1109/EuroSP.2018.00036.
+[70]    Andreas Straub. OMEMO Encryption. Oct. 25, 2015. URL: https://conversations.im/xeps/multi-end.html (visited on 07/2016).
+[71]    Nik Unger, Sergej Dechand, Joseph Bonneau, Sascha Fahl, Henning Perl, Ian Goldberg, and Matthew Smith. “SoK: Secure
+        Messaging”. In: 2015 IEEE Symposium on Security and Privacy. IEEE Computer Society Press, May 2015, pp. 232–249.
+[72]    Nik Unger and Ian Goldberg. “Deniable Key Exchanges for Secure Messaging”. In: ACM CCS 2015. ACM Press, Oct. 2015,
+        pp. 1211–1223.
+[73]    WhatsApp. WhatsApp Encryption Overview. Tech. rep. 2016. URL: https://www.whatsapp.com/security/WhatsApp- Security-
+       Whitepaper.pdf (visited on 07/2016).
+
+
+
+
+                                                                  26
+
+Appendix A.
+On Hardness Assumptions and the Random Oracle Model (ROM)
+    When performing a game-hopping security proof in an extended Canetti-Krawczyk-style model, after each
+hop we must show that the resulting game is similar to the original. If certain values have been changed, the
+queries whose results differ must be simulated in an indistinguishable manner.
+    In particular, the eCK family of models all contain a query RevSessKey which reveals the session key
+derived by a targeted session. This models for example cryptanalysis of a large volume of encrypted traffic,
+or the ability to read certain locations in memory. When replacing certain DH keys with random values, we
+must ensure that the resulting game is similar to its original. For protocols using only ephemeral DH values g x
+and g y to compute session keys from g xy , replacing g x and g y by random does not affect other sessions, and
+thus other RevSessKey queries are not affected. However, for more complex protocols (such as NAXOS and
+HMQV) in which the long-term keys are also included in the session key derivation, this game hop becomes
+more complex. Specifically, when the long-term keys are modified, all RevSessKey queries are affected, and
+their simulation is no longer trivial.
+    There is a proof obligation to show that the simulation of these queries does not allow an adversary to
+distinguish the two games. One way to do this is by using Gap-DH in the random oracle model, assuming that
+the KDF is a random oracle. In the simulation, whenever the adversary makes a query to the random oracle,
+the challenger tests the relevant part of the argument using the DDH oracle to determine whether the adversary
+has successfully derived the DH secret. If so, the simulation can terminate and the challenger uses this value in
+the Gap-DH game. This is the approach we take.
+    There are known issues with the ROM. An alternative to Gap-DH is to take a PRF-ODH (pseudorandom
+function with oracle DH) assumption, which effectively provides an oracle for session key computations, and
+(roughly) asserts that it is hard to solve computational DH even with access to the oracle. The game hop then
+takes the computational DH values from the PRF-ODH game, and answers RevSessKey queries by querying
+the oracle. The probability jump over the game is thus bounded by the PRF-ODH advantage.
+    There is a further complication in the case of Signal. In most normal DH protocols, there is only one method
+to compute a session key given a collection of secret inputs; such a method could be called a “combinator”. For
+example, in NAXOS the combinator hashes one long-term key and uses that as a DH exponential. In Signal, on
+the other hand, there are many different combinators, and the oracle we use must be sufficiently flexible to
+simulate all of them. Thus, we have the following options:
+ (i) Define a PRF-ODH game parameterised by the combinator K used to assemble secrets into the arguments
+     to the KDF. For each different type of key in Signal, assume hardness of this game and use this assumption
+     to justify a game hop.
+(ii) Assume that the KDF is a random oracle, and justify the game hop directly from the ROM and Gap-DH.
+We choose the latter option, since we believe that the former hardness assumption is not necessarily justified.
+However, we conjecture that a carefully-formulated PRF-ODH game could be proven hard in the ROM, and
+therefore that one proof could effectively take either option depending on the reader’s opinions. We leave such
+a game for future work.
+
+Definitions of Hardness Assumptions
+    Our proof of security relies on standard cryptographic hardness assumptions related to DH key exchange. Let
+                                                                                $
+G = hgi be a cyclic group of prime order q generated by g , let α, β, γ ← Zq , and let ODDH be an efficient black
+box algorithm (oracle) that, on input (g x , g y , g z ), outputs 1 if g z = g xy and 0 otherwise. For any algorithm D
+let
+                                     h                                               i
+                                                                                $
+                   DDH (D) := Pr D(G, q, g, g α , g β , g αβ ) = 1 : α, β ← Zq
+                                                  h                                                i
+                                                                                              $
+                                              − Pr D(G, q, g, g α , g β , g γ ) = 1 : α, β, γ ← Zq
+                                 h                                           i
+                                                                        $
+                   CDH (D) := Pr D(G, q, g, g α , g β ) = g αβ : α, β ← Zq
+                                 h                                               i
+                                                                            $
+                   GDH (D) := Pr DODDH (G, q, g, g α , g β ) = g αβ : α, β ← Zq
+We make use of the following cryptographic hardness assumptions:
+ (i) Decisional Diffie-Hellman (DDH): it is hard to distinguish (g α , g β , g αβ ) from (g α , g β , g γ ), i.e., DDH (D)
+     is negligible in log(q) for any efficient D.
+(ii) Computational Diffie-Hellman (CDH): it is hard to compute the value g αβ from (g α , g β ), i.e., CDH (D) is
+     negligible in log(q) for any efficient D.
+
+
+                                                           27
+
+(iii) Gap Diffie-Hellman (GDH) [59]: it is hard to compute the value g αβ from (g α , g β ) even when given black
+      box access to a DDH oracle, i.e., GDH (D) is negligible in log(q) for any efficient D.
+We also make use of the random oracle model (ROM), instantiating all KDFs as black boxes which return a
+uniformly-random output for any given input.
+
+Appendix B.
+Security Proof
+    The proof considers different cases corresponding to the possible behaviour of an adversary. We first describe
+modifications to the Signal protocol made for our proof in B.1. We then recall the main theorem and provide
+the actual proof in B.3.
+
+B.1. Protocol Modifications for Key Indistinguishability
+
+    In order to apply a Bellare-Rogaway style key indistinguishability model for key exchange, in our proof we
+make two modifications to the Signal protocol. First, we remove all data messages from the protocol, considering
+only the key exchange messages. Second, we consider handshake messages as being sent in plain text instead
+of inside the associated data of the AEAD encryption of a message. Without this change, an adversary could
+distinguish a Tested message key from random by using it to verify the authentication of a handshake message.
+
+B.2. Proof Structure Overview
+
+    Security in this sense means that no efficient adversary can break the multi-stage key-indistinguishability
+game for the two-party protocol Signal, parametrised by freshness condition fresh, with non-negligible probability.
+Suppose for contradiction that such an adversary A exists. Whatever the behaviour of the adversary, trivially
+(by the definition of the security experiment in Figure 8) it can only succeed when the Tested session [s] is
+fresh. By Definition 4, this means that the Test(u, i, s) query satisfies:
+  (i) πui .status[s] = accept,
+ (ii) ¬πui .rev_session[s],
+(iii) for all j such that πui .sid[s] = πvj .sid[s], ¬πvj .rev_session[s], and
+(iv) cleanπui .type[s] (u, i, s)
+where v denotes πui .peerid, the identity of the intended peer to the Tested session, and cleanπui .type[s] (u, i, s) is
+a cleanness clause as referenced in Definition 4 and subsequent definitions, further restricting the adversary’s
+behaviour. In the following overview, we consider the case that the Tested session is the initiator; the responder
+is analogous.
+
+High-Level Overview of the Case Distinction
+
+    A high-level overview of the proof with its main game sequences and case distinctions is given in Figure 9.
+Stage 0. We start by proving the security of the stage 0 key that is output by the triple key-exchange during
+session setup. We show this via taking cases over the disjuncts in the cleantriple clause—over the different ways
+the session could be clean—noting that one of cleanLM (u, i), cleanEL (u, i, 0), cleanEM (u, i, 0) must be upheld.
+    We bound each of these probabilities in turn by the advantage of reduction algorithms to the security
+experiments of our primitives—to DH security using the GDH and ROM assumptions.
+Asymmetric stages. Next we consider the security of a stage s key such that stage s has stage type asym-ir or
+asym-ri. Again, we take cases over the different ways to satisfy the cleanness predicate, depending on the type
+of the stage. Most cases are of the form cleanEE , and for these we obtain a probability bound by replacing the
+DH ratchet keys and shared secrets with values from a GDH challenger.
+    The only case not of this form involves cleanstate , which describes a scenario where both recent ratchet
+keys were compromised but the previous stage was still secure. Secrecy here is intuitive, and the bound follows
+from an inductive argument: if an adversary could win in this manner, then, assuming GDH and ROM security,
+there is an adversary which could win against the previous stage.
+Symmetric stages. Finally, we consider the security of stage s keys of type sym. Here there is no disjunction in
+the cleanness predicate and hence only one case to consider. We replace the keys used to initialise the current
+sending chain with uniformly random values, since an adversary who could detect this could win against that
+previous stage.
+
+
+
+
+                                                            28
+
+                                                              C1.1: cleanLM                   G4       G5   G6   G7
+                                     C1: triple               C1.2: cleanEL               Like C1.1
+                                                              C1.3: cleanEM               Like C1.1
+
+
+
+[قراردادهای اثبات]
+
+                                C3: Asymmetric ratchet,       C3.1: cleanEE               Like C2.4
+G0   G1    G2   G3                   initial stages         C3.2: not cleanEE                G70
+
+
+
+
+                                                                                 C4.1.1: clean prev.        Like C3.2
+                                                             C4.1: asym-ir
+                                C4: Asymmetric ratchet,                          C4.1.2: clean curr.        Like C3.1
+                                   non-initial stages
+                                                                                 C4.2.1: clean prev.        Like C3.2
+                                                             C4.2: asym-ri

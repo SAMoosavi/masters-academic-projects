@@ -1,0 +1,10 @@
+با وجود ناکارآمدی در تجمیع گرافی
+ صنعت واقعا چه می کند؟،داده ها
+https://www.crowdstrike.com/en-us/blog/how-log-structured- :۲۰۲۲  تاLSM • درحت های
+merge-trees-enable-crowdstrike-to-process-trillions-of-events-per-day/
+https://www.usenix.org/system/files/usenixsecurity25- :۲۰۲۵ • اوضاع ناکارآمد گراف ها در
+bilot.pdf
+https://www.crowdstrike.com/en-us/blog/how-humio- :• معماری جدیدی که فالکون خریده است
+leverages-kafka-and-brute-force-search-to-get-blazing-fast-search-results/
+
+

@@ -1,0 +1,14 @@
+normal handshake at t=100            ok=True  reason=accepted
+replay 61 s later (window 30 s)      ok=False reason=timestamp-out-of-window
+forged signature                     ok=False reason=bad-signature
+device with 12 recent failures       ok=False reason=trust-below-threshold
+handshake duration: 18.24 ms median-ish (30 runs, single thread)
+
+last accepted transcript:
+  1 Dev dev-A1 -> sign(request) ok=True
+  2 GW A -> check TS4, forward to GW B ok=True
+  4 SC-Verify -> verify sigma_A, return PK_A ok=True
+  5 Dev dev-B1 -> Key = x_B * PK_A ok=True
+  7 Dev dev-B1 -> sign(request_B) ok=True
+  9 SC-Verify -> verify sigma_B, return PK_B ok=True
+  10 Dev dev-A1 -> Key = x_A * PK_B ok=True

@@ -1,0 +1,228 @@
+
+===== ppt/slides/slide1.xml =====
+Signal/WhatsApp Secure Messaging
+Rashika Rawat
+
+===== ppt/slides/slide2.xml =====
+Introduction
+Only mass market chat-app to incorporate end to end encryption.
+Open Whisper Systems: End-to-end 
+encryption for texts, calls, and group chats on all platforms by 
+default – Signal Protocol
+Started roll out since late 2014
+Initially:
+ 
+only 
+for texts between two parties, but not for group chats or 
+calls
+only 
+worked between Android users, but not between Android and iOS or other platforms
+.
+
+===== ppt/slides/slide3.xml =====
+Verification
+
+===== ppt/slides/slide4.xml =====
+Protocol Overview
+
+===== ppt/slides/slide5.xml =====
+WhatsApp and Signal (App)
+WhatsApp
+Free, cross-platform instant messaging application
+Has over a billion users
+Ample features &amp; security
+Social venture
+Signal
+an
+ 
+encrypted
+ communications 
+application 
+for 
+Android
+ and 
+iOS
+Has a smaller user base of just over 1 million
+Open source/Peer reviewed
+Minimal features
+Security first
+Mainly used by activists
+
+===== ppt/slides/slide6.xml =====
+What is the signal protocol?
+basis for 
+WhatsApp and Signal’s end-to-end 
+encryption 
+Prevents third 
+parties and WhatsApp from having plaintext access to messages or calls 
+Encryption keys cannot 
+be used to go back in time to decrypt previously transmitted messages. 
+Every message has a unique lock and key
+
+===== ppt/slides/slide7.xml =====
+Protocol explained
+…
+Client Registration
+Initiating Session Setup 
+master_secret
+ = ECDH(
+Iinitiator
+, 
+Srecipient
+) || ECDH(
+Einitiator
+, 
+Irecipient
+) || ECDH(
+Einitiator
+, 
+Srecipient
+) || ECDH(
+Einitiator
+, 
+Orecipient
+) 
+The initiator uses HKDF to create a Root Key and Chain Keys from the 
+master_secret
+
+===== ppt/slides/slide8.xml =====
+Receiving Session Setup
+The recipient calculates the corresponding 
+master_secret
+The recipient deletes the One-Time Pre Key 
+uses HKDF to derive a corresponding Root Key 
+and Chain 
+Keys from the 
+master_secret
+ 
+Exchanging Messages
+clients exchange messages that are protected with a Message Key 
+New chain key is calculated after each new message
+
+===== ppt/slides/slide9.xml =====
+Security Threats
+Tobias 
+Boelter
+ suggested – security researcher
+…
+WhatsApp has the ability to force the generation of new encryption 
+keys for 
+receipients
+ 
+for offline 
+users
+re-encrypt messages with new keys and send them 
+again
+The recipient is not made aware of this change in 
+encryption
+Could allow WhatsApp 
+to intercept and read 
+single targeted messages
+
+===== ppt/slides/slide10.xml =====
+Furthermore
+1. What about the metadata
+?
+phone numbers 
+Timestamps
+App usage
+2. What about Facebook
+?
+Ad 
+targetting
+
+===== ppt/slides/slide11.xml =====
+Signal App
+Pros
+Vulnerability not inherent to Signal
+a sent message will fail to be 
+delivered
+Limited functionality
+No advertising to target
+Cons
+Convince people to use it
+Could force officials to keep an eye its users
+No app usage behavior is noted
+Auto-deletion
+
+===== ppt/slides/slide12.xml =====
+Not really such a big threat
+…
+not a "
+backdoor”
+Keys changes are detected by the sender (notified) even though they are only notified after the recipient receives the message
+…
+Risks can be mitigated
+Not enabled by default
+Should the notification be blocking or non-blocking? 
+Blocking could make things worse because of leaked metadata
+Need to keep its user base in mind
+
+===== ppt/slides/slide13.xml =====
+So what next?
+More chat apps to incorporate Signal Protocol
+WhatsApp made a huge step forward in privacy
+There will always be trade-offs 
+WhatsApp decision to non-block users 
+is justified
+Cannot compensate on user experience
+Claims like these could force the use of less secure apps
+
+===== ppt/slides/slide14.xml =====
+References
+http://www.tomshardware.com/news/whatsapp-signal-complete-end-to-end-encryption,31555.html
+https://en.wikipedia.org/wiki/Signal_(software)
+https://en.wikipedia.org/wiki/Signal_Protocol
+https://www.theguardian.com/technology/2017/jan/13/whatsapp-backdoor-allows-snooping-on-encrypted-messages
+http://indianexpress.com/article/technology/social/whatsapps-end-to-end-encryption-enable-feature-how-to-use/
+https://www.whatsapp.com/security/
+http://www.pcadvisor.co.uk/feature/internet/how-secure-is-whatsapp-whatsapp-security-encryption-explained-3637780/
+http://metro.co.uk/2017/03/27/what-is-whatsapp-encryption-6535899/
+https://venturebeat.com/2016/05/04/3-potential-holes-in-whatsapps-end-to-end-encryption/
+https://security.stackexchange.com/questions/139493/is-signal-still-more-secure-than-whatsapp
+https://theintercept.com/2016/06/22/battle-of-the-secure-messaging-apps-how-signal-beats-whatsapp/
+https://www.lifehacker.com.au/2017/05/secure-messaging-app-showdown-whatsapp-vs-signal/
+https://techcrunch.com/2017/01/22/whatsapp-signal-and-dangerously-ignorant-journalism/
+https://www.theguardian.com/technology/2017/jan/14/whatsapp-vulnerability-secure-messaging-apps
+https://whispersystems.org/blog/there-is-no-whatsapp-backdoor/
+ 
+
+===== ppt/slides/slide15.xml =====
+https://
+www.google.co.nz
+/
+url?sa
+=
+i&amp;rct
+=
+j&amp;q
+=&amp;
+esrc
+=
+s&amp;source
+=
+images&amp;cd
+=&amp;
+cad=
+rja&amp;uact
+=8&amp;ved=0ahUKEwjd5vObv4PUAhXpj1QKHfpiBfcQjRwIBw&amp;url=https%3A%2F%2Fwww.ghacks.net%2F2013%2F06%2F21%2Fprevent-whatsapp-from-updating-the-last-seen-time%2F&amp;psig=AFQjCNGNJwOPCLqEcun7kMkTY-SbyoKEDg&amp;ust=1495542172989162
+https://
+www.google.co.nz
+/
+url?sa
+=
+i&amp;rct
+=
+j&amp;q
+=&amp;
+esrc
+=
+s&amp;source
+=
+images&amp;cd
+=&amp;cad=
+rja&amp;uact
+=8&amp;ved=0ahUKEwjqhtTWv4PUAhUkjlQKHerdBVIQjRwIBw&amp;url=http%3A%2F%2Fsofteclabs.com%2Fhow-to-manage-seen-last-seen-status-facebook-whatsapp%2F&amp;psig=AFQjCNGNJwOPCLqEcun7kMkTY-SbyoKEDg&amp;ust=1495542172989162
+
+===== ppt/slides/slide16.xml =====
+Thank You

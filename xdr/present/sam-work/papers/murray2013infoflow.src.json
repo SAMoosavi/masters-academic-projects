@@ -1,0 +1,24 @@
+{
+ "citekey": "murray2013infoflow",
+ "title": "seL4: From General Purpose to a Proof of Information Flow Enforcement",
+ "authors": [
+  "Toby Murray",
+  "Daniel Matichuk",
+  "Matthew Brassil",
+  "Peter Gammie",
+  "Timothy Bourke",
+  "Sean Seefried",
+  "Corey Lewis",
+  "Xin Gao",
+  "Gerwin Klein"
+ ],
+ "year": 2013,
+ "venue": "IEEE Symposium on Security and Privacy (SP 2013), 415-429",
+ "doi": "10.1109/SP.2013.35",
+ "url": "https://doi.org/10.1109/SP.2013.35",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "dbc20c50d26d3689cbb15048d98837281dfd0072cd35675eae81d196beeb4589",
+ "pdf": "sam-work/papers/murray2013infoflow.pdf"
+}

@@ -1,0 +1,941 @@
+[منبع: مقاله، بخش ۲ و ۲.۱ تا ۲.۹؛ اسلایدها]
+security of Signal’s core in our model. As a first analysis of a complex protocol our model has some limitations
+and simplifying assumptions, discussed in detail in Section 6. We conclude in Section 7.
+
+2. The Core Signal Protocol
+    The Signal protocol aims to send encrypted messages from one party to another. At a high level, Signal
+is an asynchronous secure channel protocol, with keys computed by a multi-stage AKE protocol, between
+an initiator Alice, a responder Bob, with the help of a key distribution server which only stores and relays
+information between parties, but does not perform any computation.
+    As stated above, we focus on solely the key establishment component of Signal, which can be thought of
+as a multi-stage authenticated key exchange protocol.
+
+
+
+
+                                                       4
+
+      Responder–initiator                                            sym-ri:1,2 (k = mkri
+                                                                                       1,2 )
+       symmetric ratchets                        not present
+   (initiator’s receiving chain,
+   responder’s sending chain)                                        sym-ri:1,1 (k = mkri
+                                                                                       1,1 )                             sym-ri:2,1 (k = mkri
+                                                                                                                                           2,1 )
+
+
+         Initial handshake,
+followed by asymmetric ratchets                       0                   asym-ri:1                 asym-ir:1                 asym-ri:2
+     triggered by receiver flow                  (k = mkir
+                                                        0,0 )             (k = mkri
+                                                                                 1,0 )              (k = mkir
+                                                                                                           1,0 )              (k = mkri
+                                                                                                                                     2,0 )
+    then sender flow and so on
+
+                                           sym-ir:0,1 (k = mkir
+                                                             0,1 )                             sym-ir:1,1 (k = mkir
+                                                                                                                 1,1 )
+       Initiator–responder
+       symmetric ratchets
+                                           sym-ir:0,2 (k = mkir
+                                                             0,2 )                             sym-ir:1,2 (k = mkir
+                                                                                                                 1,2 )
+    (initiator’s sending chain,
+  responder’s receiving chain)
+                                           sym-ir:0,3 (k = mkir
+                                                             0,3 )
+
+
+Figure 1: A tree of stages from one example execution of Signal. The content of each node is the stage name and the
+session key derived during the stage.
+
+
+Basic setup. Signal assumes each party has a long-term public/private key pair, referred to as the identity key.
+However, since the parties might be offline at any point in time, standard authenticated key-exchange (AKE)
+solutions cannot be directly applied. For instance, using DH key-exchange to achieve perfect-forward secrecy
+requires both parties to contribute new ephemeral DH keys, but the recipient may be offline at the time of
+sending.
+    Instead, Signal implements an asynchronous transmission protocol, by requiring potential recipients to
+pre-send batches of ephemeral public keys, during registration or later. When the sender wishes to send a
+message, she obtains keys for the recipient from an intermediate server (which only acts as a buffer), and
+performs an AKE-like protocol using the long-term and ephemeral keys to compute a message encryption key.
+    This basic setup is then extended by making the message keys dependent on all previously performed
+exchanges between the parties, using a combination of “ratcheting” mechanisms to form “chains”. New random
+and secret values are also introduced into the computations at various points, influencing future message keys
+computed by the communicating partners.
+
+Scope. The Signal protocol uses an intricate design. Our focus is to study the existing protocol: we aim simply
+to report what Signal is, not why any of its design choices were made.
+    It is not entirely straightforward to pin down a precise definition of the intended usage and security properties
+of Signal. Our descriptions in this section were aided by existing documentation but the ultimate authority was
+the implementation3 [55]. After the conference version of this paper was published, Open Whisper Systems
+released high-level specifications for X3DH [64] and the Double Ratchet [63] which help to clarify many details,
+although the codebase is still necessary to obtain a full definition and the specification does not contain detailed
+definitions of the security goals.
+
+2.1. Protocol Overview
+
+   Focusing on Signal as a multi-stage authenticated key exchange protocol, the main steps are as follows:
+Registration. (Section 2.6)
+     At installation (and periodically afterwards), both Alice and Bob independently register their identity with
+     a key distribution server and upload some long-term, medium-term, and ephemeral public keys.
+Session setup. (Section 2.7)
+     Alice requests and receives a set of Bob’s public keys from the key distribution server and use them to
+     setup a long-lived messaging session and establish initial symmetric encryption keys. This is called the
+     TripleDH handshake or X3DH.
+Synchronous messaging (a.k.a. asymmetric-ratchet updates). (Section 2.9)
+     When Alice wants to send a message to Bob (or vice versa) and has just received a message from Bob,
+     she exchanges Diffie–Hellman values with Bob, generating new shared secrets and uses them to begin new
+     chains of message keys. Each DH operation is a stage of the “asymmetric ratchet” (and strictly occurs in a
+     ping-pong fashion).
+Asynchronous messaging (a.k.a. symmetric-ratchet). (Section 2.8)
+     When Alice wants to send a message to Bob (or vice versa) but has not received a message from Bob
+     since her last sent message to Bob, she derives a new symmetric encryption key from her previous state
+     using a PRF. Each PRF application is a stage of the “symmetric ratchet”.
+   3. The tagged releases of libsignal lag behind the current codebase. The commit hash of the state of the repository as of our reading is
+listed in the bibliography. Note that there are separate implementations in C, JavaScript and Java; the latter is used by Android mobile apps
+and is the one we have read most carefully.
+
+
+
+
+                                                                     5
+
+                                                                           Initiator A             Server S          Responder B
+
+
+  Registration. During registration, each party registers their identity   RegisterPreKeyBundle
+  and a set of public keys, called a “pre-key bundle”, with the server.                                  RegisterPreKeyBundle
+
+
+  Session setup. For Alice to establish a secure communications             RequestPreKeys, B
+  channel with Bob, Alice obtains Bob’s pre-key bundle from the
+                                                                              PreKeyBundleB
+  server.
+
+  Alice generates an ephemeral “ratchet” public key, derives a                rk, ck, mk ← KDF(triple-DH shared secret)
+  root key, chaining key, and message key by combining her keys                     EncryptedMessagemk , rchpkA
+                                                                                                              0 ,0
+  with Bob’s, and transmits her ephemeral public key alongside an
+  encryption of her first message.
+                                                                                                           RequestPreKeys, A
+  Bob, upon receiving all this, obtains Alice’s pre-key bundle from the
+  server, then derives the shared secrets.                                                                    PreKeyBundleA
+
+
+  Symmetric ratchet stage. Suppose Alice wants to send another
+  message to Bob but has not yet received any reply from him. She                       ck 0 , mk 0 ← KDF(ck)
+  uses the symmetric ratchet to derive a new message key. She also                NextEncryptedMessagemk0 , rchpkA
+                                                                                                                 1
+  sends Bob a fresh ephemeral ratchet public key he can use in his
+  reply to Alice.
+  Asymmetric ratchet stage. For Bob to send a message to Alice, he            ck 00 , mk 00 ← KDF(rk, DH(rchpkA        B
+                                                                                                              1 , rchpk1 ))
+  generates and sends a fresh ephemeral ratchet public key, derives                  NewEncryptedMessagemk00 , rchpkB1
+  chaining and message keys, and encrypts his message.
+
+  When Alice replies to Bob, she completes the asymmetric ratchet
+  stage by generating and sending a fresh ephemeral ratchet public         rk 0 , ck 000 , mk 000 ← KDF(ck 00 , DH(rchpkA        B
+                                                                                                                        2 , rchpk1 ))
+  key, derives chaining and message keys, and encrypts her message.                   NewEncryptedMessagemk000 , rchpkA     2
+
+
+
+  Symmetric ratchet stage. Suppose Alice wants to send another
+                                                                                      ck 0000 , mk 0000 ← KDF(ck 000 )
+  message to Bob but has not yet received any reply from him. She
+  uses the symmetric ratchet to derive a new message key. She also                NextEncryptedMessagemk0000 , rchpkA  3
+  sends Bob a fresh ephemeral ratchet public key he can use in his
+  reply to Alice.
+
+Figure 2: Message flow of an example Signal execution between two clients A and B via a server S . Notation and some
+operations have been simplified for clarity compared to later use.
+
+
+Figure 1 shows a tree of stages from one example execution of Signal, represented as a graph. The session setup
+is the stage labelled 0. The asymmetric-ratchet update stages are labelled asym-ri:1, asym-ir:1, and so on,
+depending on whether a reply from the responder (ri) or initiator (ir) triggers the stage. The symmetric-ratchet
+stages are labelled sym-ir:0,1, sym-ir:0,2, sym-ri:1,1, and so on, depending on whether they are derived
+from an initiator-triggered asymmetric stage (ir) or a responder-triggered asymmetric stage (ri). Each node in
+the graph in Figure 1 shows a session key k derived by the key exchange at each stage, which is the message
+key mk used to encrypt the application messages sent during that stage.
+    We call this entire execution a single session of a multi-stage AKE protocol. In fact, Alice and Bob can run
+many simultaneous sessions between them or with other parties, each admitting an arbitrary sequence of stages
+consisting of symmetric and asymmetric ratcheting.
+    Starting to look at the protocol messages, Figure 2 shows a simplified form of the message flow for an
+example execution of the Signal protocol. (Simplifications include omission of some intermediate values and
+collapsing several KDF applications into a single application. A detailed version will be given in Figure 6.)
+Already we can see a few additional characteristics. At each asymmetric ratchet stage, the sending party sends a
+fresh ephemeral Diffie–Hellman public key. Each asymmetric ratchet stage derives its keying material from a DH
+pair (consisting the sending party’s new ephemeral DH public key and the receiving party’s previous ephemeral
+DH public key) and the root key rk from the previous asymmetric ratchet stage (or the initial handshake). Each
+symmetric ratchet stage derives its keying material from the chaining key ck, from the previous symmetric stage
+(or the asymmetric stage which started this symmetric ratchet).
+    In the rest of this section, we state the cryptographic core of the Signal protocol that we analyze. We begin
+with some notation, including a list of the various keys used in the protocol, then examine how each stage of
+the protocol works.
+
+2.2. Notation – cryptographic primitives
+   Let g denote the generator of a group G of prime order q ; we write the group multiplicatively. Signal uses
+one of two elliptic curves to implement X3DH: curve X25519 [12] or curve X448 [42].
+
+
+                                                                    6
+
+                            ipkA        ikA     A’s long-term identity key pair
+
+
+
+            asymmetric
+                              B          B
+                         prepk       prek       B ’s medium-term (signed) prekey pair
+                         eprepkB     eprekB     B ’s ephemeral prekey pair (for the initial handshake)
+                                 A          A
+                           epk         ek       A’s ephemeral key pair (for the initial handshake)
+                          rchpkA
+                               x      rchkA
+                                          x     A’s xth ratchet key pair (for the xth asymmetric ratchet)
+
+                                      ckir
+                                        x,y     y th chaining key in the xth initiator–responder symmetric ratchet chain
+
+
+            symmetric
+                                      ckri
+                                        x,y     y th chaining key in the xth responder–initiator symmetric ratchet chain
+                                      mkir
+                                        x,y     y th message key in the xth initiator–responder symmetric ratchet chain
+                                      mkri
+                                        x,y     y th message key in the xth responder–initiator symmetric ratchet chain
+                                        rkx     xth root key on the asymmetric ratchet
+
+       TABLE 1: Keys used in the Signal protocol. Asymmetric key pairs show public and private components.
+
+
+
+    Signal uses key derivation functions in two different ways, as shown in Figure 7, applying either HMAC-SHA256
+[6] or HKDF [49] using SHA256 as indicated.
+    AEAD denotes an authenticated encryption scheme with associated data [68]. In Signal, this is an encrypt-then-
+MAC scheme: encryption is AES256 in CBC mode with PKCS#5 padding, and the MAC is HMAC-SHA256.
+This is the same combination originally used in TextSecure v3, which was shown by Frosch et al. [37] to have
+standard authenticated encryption security properties. Since our focus is on the key exchange portion, we omit
+details of the AEAD and treat it in a black-box fashion.
+    Sign is a signature scheme based on Ed25519 [13, 62]. We treat it as a black-box signature.
+
+2.3. Notation – sessions and stages
+                                        i
+     We denote A’s ith session by πA      . Note that a session refers to an execution of a protocol at a party, so in
+the normal run of the protocol between Alice and Bob, there will be two sessions: one at Alice, one at Bob.
+     Within a session, Signal admits a tree of various different stages, as shown in Figure 1 on page 5. We refer
+to stages using a term in [square brackets]. Each stage corresponds to the establishment of a new message
+encryption key.
+     The initial stage is [0]; the initiator retrieves the responder’s pre-key bundle of public keys from the key
+distribution server, then sends a flow to the responder.
+     Alice and Bob assign different roles to the stages they complete: Alice may consider some stage s as
+generating a sending key, while Bob considers his version of the same stage as generating a receiving key. To
+avoid persistent case distinctions, we adopt a role-agnostic naming scheme, describing stages as “-ir” if they
+are used for the initiator to send to the responder, and as “-ri” if they are used for the responder to send to the
+initiator. This maintains the invariant that stages with the same name generate the same key(s).
+     The asymmetric ratchet chain builds from the initial stage using alternating stages of two types. First,
+there is a flow from the responder to the initiator, denoted [asym-ri:1]. Upon receiving this flow, the initiator
+completes the asymmetric ratchet in a stage denoted [asym-ir:1]. They continue to alternate: [asym-ri:2],
+[asym-ir:2], and so on.
+     Symmetric ratchet chains are built from each stage of the asymmetric ratchet chain (including the initial
+stage), any time a party wants to send an additional application message before having received a response.
+Symmetric ratchet chain stages built from [asym-ri:x], for x ≥ 1, are denoted [sym-ri:x,1], [sym-ri:x,2],
+and so on. Symmetric ratchet chain stages [sym-ir:x,1], [sym-ir:x,2], and so on are built from [asym-ir:x],
+for x ≥ 1, and [0] for x = 0.
+
+2.4. Notation – keys
+    Signal distinguishes between at least ten different classes of key, which are summarized in Table 1.
+    Our convention is that keys are written in italics and end with the letter k. For asymmetric key pairs, the
+corresponding public key ends with the letters pk, and is always computed by group exponentiation with base g
+and the private key as the exponent: pk = g k . If the identity of the agent A who generates a key is unclear we
+mark this in superscript (i.e. kA ), but omit this where it is clear.
+    Every stage derives new keys. To identify these keys uniquely, we write the type of the stage deriving a key
+k in superscript, and the index of that stage in subscript. For example, mkri  x,y is the message key derived in
+stage [asym-ri:x,y]. Not all stages derive all keys: for example, there is no rksym-ri:x,y , since root keys are
+not affected by symmetric updates.
+
+
+                                                                     7
+
+                                          initiator          responder                         intended use
+                                                  A                   B
+             signed prekey                 prek                prek               medium-term, reused across sessions
+
+              identity key                  ikA                  ikB                   long-term, bound to identity
+                                               A                       B
+          one-time (pre)key                 ek                eprek               unique to each session, never reused
+
+Figure 3: Diffie–Hellman keys used in the initial handshake. The dashed line is optional: it is omitted from the session key
+derivation if eprekB is not sent. Note the asymmetry: when Alice initiates a session with Bob, her signed prekey is not
+used at all. Our freshness conditions in Section 4.3 on page 16 will be partially based on this graph.
+
+
+
+    For the purposes of modelling key exchange, the “session key” of each stage is the message key derived
+during that stage. The exact mapping of session keys to stages is shown in Table 2.
+    The naming scheme for keys is also role-agnostic: in intended operation, keys will be equal if and only if
+they have the same name. As with stages, agents have different intended uses for the same key: for example,
+the initiator would use the key mkirx,y for encrypting messages to send, and the responder would use the same
+key for decrypting received messages.
+    In our model, there are technically no stages [sym-ir:x,0] or [sym-ri:x,0], but there are keys with these
+indexes, since the first entry in each sending and receiving chain is created by the asymmetric update starting
+that chain (see Figure 1). We could equivalently think of Signal only deriving message keys in symmetric stages
+and allowing y = 0, in which case asymmetric stages would not derive message keys. Our formulation simply
+renumbers keys, so that every stage derives a message key.
+
+2.5. The protocol
+
+    We now proceed to describe each stage of the protocol in detail. The full description of the protocol is
+given in Figure 6, but we deliberately do not show that figure right away, instead using alternative diagrams
+which we hope provide greater clarity for specific parts of the protocol. However, each stage in the subsequent
+subsections corresponds to the portion of Figure 6 as indicated.
+
+2.6. Registration Stage—Figure 6(a)
+
+     Upon installation (and periodically afterwards), all agents generate a number of cryptographic keys and
+register themselves with a key distribution server.
+     Specifically, each agent P generates the following DH private keys:
+  (i) a long-term “identity” key ikP ;
+ (ii) a medium-term “signed prekey” prekP ; and
+(iii) multiple short-term “one-time prekeys” eprek.
+The public keys corresponding to these values are then uploaded to the server, together with a signature on
+prek using ik. These are collectively called the “pre-key bundle”.
+
+2.7. Session Setup Stage—Figure 6(b)
+
+    In the session-setup stage, public keys are exchanged and used to initialise shared secrets. The underlying
+key exchange protocol is a one-round DH protocol called the Signal Key Exchange or X3DH4 , comprising
+an exchange of various DH public keys, computation of various DH shared secrets as in Figure 3, and then
+application of a key derivation function.
+    While many possible variants of such protocols have been explored in-depth in the literature (HMQV [50],
+Kudla-Paterson [51], NAXOS [52] among many others), the session key derivation used here is new and not
+based on one of these standard protocols, though it draws some inspiration from [51].
+    Recall that for asynchronicity Signal uses prekeys: initial protocol messages which are stored at an
+intermediate server, allowing agents to establish a session with offline peers by retrieving one of their cached
+messages (in the form of a DH ephemeral public key).
+    In addition to this ephemeral public key, agents also publish a “medium-term” key, which is shared between
+multiple peers. This means that even if the one-time ephemeral keys stored at the server are exhausted, the
+session will go ahead using only a medium-term key. This form of key reuse is studied in [57] and will be
+modelled in this paper. Thus, session setup in the Signal protocol consists of two steps: first, Alice obtains
+   4. The key exchange protocol was previously referred to as TripleDH, from the three DH shared secrets always used in the KDF
+(although in most configurations four shared secrets are used). The name QuadrupleDH has also been used for the variant which includes
+the long-term/long-term DH value, not as might be expected the variant which includes the one-time prekey.
+
+
+
+                                                                  8
+
+                                      Identity Key               Prekey               Ephemeral Key           Ratchet Key0
+
+                    Alice              ikA / ipkA                                      ekA / epkA            rchkA        A
+                                                                                                                 0 / rchpk0
+
+
+
+
+                              ms = (prepkB )ikA k (ipkB )ekA k (prepkB )ekA k (eprepkB )ekA
+
+
+
+                     Bob               ikB / ipkB            prekB / prepkB       eprekB / eprepkB
+
+
+                                                                          A
+                                                             (prepkB )rchk0
+
+
+                                           KDFr
+                                                                   KDFm
+                                                     ckir
+                                                       0,0
+                Message Key                                                   mkir
+                                                                                0,0
+
+
+Figure 4: A key schedule diagram for the initial X3DH key exchange of the Signal protocol. In this caption, the terminology
+“sending” and “receiving” refers to Alice’s point-of-view. Note that        denotes DH values that are used in multiple X3DH
+exchanges,        denotes DH values that are are used only in a single X3DH exchange, and              denotes DH values that
+are also used in the Double Ratchet protocol. This example key schedule captures an initial X3DH key exchange, in which
+Alice uses the standard cryptographic data from Bob’s prekey bundle (plus a one-time ephemeral pre-key eprepkB ) to
+compute the first root key rk1 , the first sending chain key ckir                                ir
+                                                               0,1 , and the first message key mk0,0 .
+
+
+
+ephemeral values from Bob (usually via a key distribution server); second, Alice treats the received values as
+the first message of a Signal key exchange, and completes the exchange in order to derive a master secret.
+
+2.7.1. Receiving ephemerals. The most common way for Alice to receive Bob’s session-specific data is for
+her to query a semi-trusted server for pre-computed values (known as a PreKeyBundle).
+    When Alice requests Bob’s identity information, she receives his identity public key ipkB , his current signed
+prekey prepkB , and a one-time prekey eprepkB if there are any available. Signed pre-keys are stored for the
+medium term, and therefore shared between everyone sending messages to Bob; one-time keys are deleted by
+the server upon transmission. Alice’s initial message contains identifiers for the prekeys so that Bob can learn
+which were used.
+
+2.7.2. Computing the shared secrets. Figure 4 shows the key schedule for the initial handshake in greater
+detail. (This is a subset of Figure 5.)
+    Once Alice has received the above values, she generates her own ephemeral key ekA , and computes a
+session key by performing three or four group exponentiations as depicted in Figure 3. She then concatenates
+the resulting shared secrets and passes them through a key derivation function (KDFr , see Figure 7a) to derive
+an initial root key rk1 and sending chain key ckir    0,0 . (No DH value is passed to KDFr for this initial invocation.)
+For modelling purposes, we also have Alice generate her initial sending message key mkir               0,0 (which is this
+stage’s session key output) and the next sending chain key ckri      1,0 . Finally, she generates a new ephemeral DH
+key rchkA 0 known as her ratchet key.
+    For Bob to complete5 the key exchange, he must receive Alice’s public ephemeral key epkA and public
+ratchet key rchpkA 0 . In the Signal protocol, Alice attaches these values to all messages that she sends (until
+she receives a message from Bob, since from such a message she can conclude that Bob received epkA and
+rchpkA                                                                           A        A
+      0 ). To disentangle the stages of the model, we have Alice send epk , rchpk0 in a separate message; thus,
+once the session-construction stage is complete, both Alice and Bob have derived their root and chain keys.
+    When Bob receives epkA and rchpkA     0 , he first checks that he currently knows the private keys corresponding
+to the identity, signed pre-, and one-time pre-key which Alice used. If so, he performs the receiver algorithm
+for the key exchange, deriving the same root key rk1 and chain key (which he records as ckir          0,0 ). For modelling
+purposes, we also have Bob generate his initial receiving message key mkir         0,0 (which is this stage’s session key
+output) and the next receiving chain key ckir   0,1 .
+    The specific key derivation functions used are shown in Figure 7.
+
+2.8. Symmetric-Ratchet Stage—Figure 6(c)
+    Two sequences of symmetric keys will be derived using a PRF chain, one for sending and one for receiving.
+The symmetric chains—to the top and the bottom in Figure 1— may be advanced for one of two reasons:
+either Alice wishes to send a new message, or she wishes to decrypt a message she has just received.
+  5. If the initial message from Alice is invalid, Bob will in fact not complete a session. This does not affect our analysis, which considers
+only secrecy of session keys, but may become important if e.g. analysing deniability.
+
+
+
+                                                                          9
+
+                      Identity Key               Prekey                    Ephemeral Key                        Ratchet Key0                Ratchet Key1
+
+    Alice              ikA / ipkA                                           ekA / epkA                         rchkA        A
+                                                                                                                   0 / rchpk0                             rchkA        A
+                                                                                                                                                              1 / rchpk1
+
+
+
+
+                ms = (prepkB )ikA k (ipkB )ekA k (prepkB )ekA k (eprepkB )ekA                                   (rchpkB
+                                                                                                                      0 )
+                                                                                                                             A
+                                                                                                                         rchk0
+                                                                                                                                     (rchpkB
+                                                                                                                                           0 )
+                                                                                                                                               rchk1A
+                                                                                                                                                          (rchpkB
+                                                                                                                                                                1 )
+                                                                                                                                                                        A
+                                                                                                                                                                    rchk1
+
+
+
+
+     Bob               ikB / ipkB            prekB / prepkB               eprekB / eprepkB                     rchkB        B
+                                                                                                                   0 / rchpk0                             rchkB        B
+                                                                                                                                                              1 / rchpk1
+
+
+
+                                                             A
+                                             (prepkB )rchk0
+
+
+
+   Root Key                KDFr      rk1                                                                KDFr                                       KDFr         rk2
+
+
+                                                   KDFm                          KDFm                                       KDFm
+ Chaining Key                        ckir
+                                       0,0                        ckir
+                                                                    0,1                         ckir
+                                                                                                  0,2          ckri
+                                                                                                                 1,0                       ckri
+                                                                                                                                             1,1               ckir
+                                                                                                                                                                 1,0
+
+
+
+
+ Message Key                                              mkir
+                                                            0,0                         mkir
+                                                                                          0,1                                      mkri
+                                                                                                                                     1,0
+
+Figure 5: A key schedule diagram for an example session of the Signal Protocol. In this caption, the terminology “sending”
+and “receiving” refers to Alice’s point-of-view. Note that       denotes DH values that are used in multiple X3DH exchanges,
+     denotes DH values that are are used only in a single X3DH exchange, and                denotes public keys that are used in
+two asymmetric ratchets in a single Double Ratchet protocol. This example key schedule captures an initial X3DH key
+exchange, in which Alice uses the standard cryptographic data from Bob’s prekey bundle (plus a one-time ephemeral pre-key
+eprepkB ) to compute the first root key rk1 , the first sending chain key ckir                                 ir
+                                                                            0,1 , and the first message key mk0,0 . Additionally,
+Alice has sent another message before receiving a message from Bob, which requires a symmetric ratchet of the first sending
+chain to derive the next message key mkir                                                                   B
+                                           0,1, . Afterwards, Bob has sent a new ratchet public key rchpk0 , that he combines
+with Alice’s ratchet key rchpk0 to compute the first receiving chain key ck1,0 , used to derive the next chain key ckri
+                                A                                                  ri
+                                                                                                                             1,1
+and the first receiving message key mkri                                                         A
+                                         1,0 . Finally, Alice has sent a new ratchet key rchpk1 that is combined with Bob’s
+previous ratchet public key rchpkB 0 to compute the next root key rk2 .
+
+
+
+    In the former case, Alice takes her current sending chain key ckir
+                                                                     x,y and applies the message key derivation
+function KDFm to derive two new keys: an updated sending chain key ckir     x,(y+1) and a sending message key
+mkir
+   x,y . Alice uses  the sending message key to encrypt her outgoing message, then deletes it and the old sending
+chain key. This process can be repeated arbitrarily.
+    An example of the symmetric ratchet is shown in the bottom of Figure 5. Specifically, on the lines labelled
+“chaining key” and “message key”, there is one symmetric ratchet stage shown: stage [sym-ir:0,1] which
+computes mkir  0,1 .
+    When Alice receives an encrypted message, she checks the accompanying ratchet public key to confirm
+that she has not yet processed it, and if not she then performs an asymmetric ratchet update, described below.
+Regardless, she then reads the metadata in the message header to determine the index of the message in the
+receiving chain, and advances the receiving chain as many steps as is necessary to derive the required receiving
+message key; by construction, Alice’s receiving message keys equal Bob’s sending keys. Unlike for the sending
+case, Alice cannot delete receiving message keys immediately; she must wait to receive a message encrypted
+under each one. (Otherwise, out-of-order messages would be undecryptable since their keys would have been
+deleted.)
+    This means that Alice can retain any particular receiving chain for as long as she wants. Moreover, along
+any given chain, chain keys can be ratcheted forward to produce message keys in such a way that message
+keys are independent of each other so retaining them while waiting for late messages to arrive should not
+compromise other messages. This means that along a receiving chain, Alice can produce the message key for
+delayed message 2, while still symmetrically ratcheting forward to decrypt received messages 3, 4, 5, etc., safe
+in the knowledge that retaining message key 2 while waiting for the message to arrive should not endanger
+other message keys along the chain. The two core concepts of the root key producing chain keys, and the
+chain keys producing message keys, means that messages can arrive in arbitrary order while Alice and Bob can
+continue to asymmetrically and symmetrically ratchet forward.
+    The open source implementation of Signal has a hard-coded limit of 2000 messages or five asymmetric
+updates, after which old keys are deleted even if they have not yet been used.
+
+2.9. Asymmetric-Ratchet Stage—Figure 6(d)
+   The final top-level stage of Signal is the asymmetric-ratchet update. In this stage, Alice and Bob take turns
+generating and sending new DH ratchet public keys and using them to derive new shared secrets. This behaviour
+
+
+                                                                                 10
+
+occurs strictly in a ping-pong fashion, i.e. Bob will continue to use the same ratchet key until he sees a new
+ratchet key from Alice. In Figure 6(d) these newly generated keys are denoted by rchpkix , where i refers to
+the identity of the sending party (either A or B for Alice and Bob respectively) and x refers to the numbered
+asymmetric stage i.e. [asym-ir:x] or [asym-ri:x]. These are accumulated in the asymmetric ratchet chain,
+from which new (symmetric) message chains are initialized.
+    When Alice receives a message from Bob, it may be accompanied by a new (previously unseen) ratchet
+public key rchpkB   x−1 . If so, this triggers Alice to enter her next asymmetric ratchet stage [asym-ir:x]. Note
+that Alice already has stored a previously generated private ratchet key rchkA    x−1 . Before decrypting the message,
+Alice updates her asymmetric ratchet as per Figure 6(d). This consists of two steps:
+   • In the first step, denoted [asym-ri:x] in Figure 6(d), Alice derives three secret values: an intermediate
+      secret value tmp, a receiving chain key ckri                                          ri
+                                                       x,1 and a receiving message key mkx,0 . Alice computes first a
+                                                                                   B
+      DH shared secret (between the newly-received ratchet public key rchpkx−1 and her old ratchet private key
+      rchkAx−1 ), and combines this with the previously computed root chain key rkx to derive an intermediate
+      secret value tmp and a new receiving chain key ckri      x,0 by applying KDFr . Afterwards, Alice uses the new
+      chain key ckrix,0  as input  to KDF  m   to compute   the next receiving chain key ckri
+                                                                                            x,1 and receiving message
+      key mkx,0 . Alice generates a new DH ratchet private key rchkA
+              ri
+                                                                           x .
+   • In the second step, denoted [asym-ir:x] in Figure 6(d), Alice computes a second DH shared secret
+     (between the received ratchet public key rchpkB                                                 A
+                                                           x−1 and her new ratchet private key rchkx ), and combines
+      this with the intermediate secret value tmp by applying KDFr to compute the next root chain key rkx+1
+      and a new sending chain key ckir      x,0 . Alice then uses the new sending chain key as input to KDFm to
+      generate the next sending chain key ckir                                       ir
+                                                   x,1 and receiving message key mkx,0 .
+    The message keys in the first and second steps have slightly different security properties, so they are recorded
+in our model as belonging to distinct stages [asym-ri:x] and [asym-ir:x].
+    Alice then sends her new ratchet public key rchpkA        x along with future messages to Bob, and the process
+continues indefinitely. An example key schedule diagram can be found in Figure 5.
+    Figure 5 shows the key schedule for multiple stages of an example session of the Signal protocol. Two
+examples of the asymmetric ratchet are shown in the right of Figure 5: stage [asym-ri:1] which computes
+mkri                                                            ir          ir                         ir
+   1,0 , and part of stage [asym-ir:1] which computes mk1,0 from ck1,0 (the computation of mk1,0 did not fit in
+the figure, but indeed is the output of that stage).
+    Bob does the corresponding operations shown in Figure 6 to compute the same DH shared secrets and
+the corresponding root, chain, and message keys. While symmetric updates can be triggered either by Alice
+(the session initiator) or Bob (the session responder) and thus could be as in Figure 6(c) or its horizontal flip,
+asymmetric updates can only be triggered by Alice (the session initiator) receiving a new (previously unseen)
+ratchet key from Bob (the session responder) and not the other way around, so Figure 6(d) will never be
+horizontally flipped. This means that the transmission of new ratchet keys between Alice and Bob will always
+occur in a strictly ping-pong fashion.
+
+2.10. Memory Contents
+
+    Signal is a stateful protocol, and a number of different values are available in Alice’s memory at any time.
+Alice’s global state—shared between all of her sessions—contains four different collections of values: identity
+keys (Alice’s own identity private key, and the identity public keys of all her peers), signed prekeys, ephemeral
+keys, and a list of all sessions.
+    Furthermore, each session in the collection of sessions above contains the keys used by the protocol.
+Specifically, a session always has its agent’s identity private key and its peer’s identity public key, a current
+root and sending chain key, and a current ratchet key. In addition, it has some number of receiving chain and
+message keys, corresponding to out-of-order messages not yet received from the peer.
+    In Section 4, we will need to address specific values in the memory of specific sections, which detailed in
+Table 2.
+
+
+
+
+                                                         11
+
+ (a) Each party’s registration phase (at install time), over an authentic channel                                            (Section 2.6)
+  Party P                                                                                                                        Server S
+              $
+ ikP , prekP ← Zq
+                  $                     P, ipkP , prepkP , SignikP (prepkP ), multiple eprepkP
+ multiple eprekP ← Zq
+
+
+ (b) Alice’s session (Initiator) setup with peer Bob (Responder), over an authentic channel                                  (Section 2.7)
+                        i
+  Initiator A instance πA , stage [0]                                                                                            Server S
+                                                                     B
+                                               ipkB , prepkB , SignikB (prepkB )[, eprepkB ]
+
+      $                                                                                                                  i
+ ekA ← Zq                                                                                          Responder B instance πB , stage [0]
+ rchkA
+       $                             epkA , key identifier for prepkB , rchpkA          B
+                                                                             0 [, eprepk ]
+     0 ← Zq
+                                             (in practice attached to initial encrypted message)
+                                                                                                 confirm possession of prekB [, eprekB ]
+                   A          A                A                                                                B            B              B
+ ms ← (prepkB )ik k(ipkB )ek k(prepkB )ek                                                    ms ← (ipkA )prek k(epkA )ik k(epkA )prek
+                                          A                                                                                                 B
+ if eprepkB then ms ← msk(eprepkB )ek                                                         if eprepkB then ms ← msk(epkA )eprek
+ rk0 , ⊥ ← KDFr (ms)                                                                                                 rk0 , ⊥ ← KDFr (ms)
+                            B rchkA                                                                                              prekB
+ rk1 , ckir
+         0,0 ← KDFr ((prepk )
+                                  0 krk )
+                                       0                                                        rk1 , ck0,0 ← KDFr ((rchpkA
+                                                                                                        ir
+                                                                                                                               0)      krk0 )
+    ir      ir            ir
+ ck0,1 , mk0,0 ← KDFm (ck0,0 )                                                                              ckir      ir
+                                                                                                              0,1 , mk0,0 ← KDFm (ck0,0 )
+                                                                                                                                         ir
+
+
+
+ (c) Symmetric-ratchet communication: Alice sends a message to Bob                                                           (Section 2.8)
+                        i                                                                   i
+  Initiator A instance πA , stage [sym-ir:x,y], x ≥ 0, y ≥ 1          Responder B instance πB , stage [sym-ir:x,y], x ≥ 0, y ≥ 1
+
+                                    AEADmkir              (message, AD = ∅), rchpkA      A     B
+                                                                                  x , ipk , ipk , y
+                                                x,(y−1)
+
+
+                        (in practice (rchpkA      A     B
+                                           x , ipk , ipk , y) are included in the associated data of this message)
+
+             ir            ir                                                                                       ir            ir
+ ckir
+   x,y+1 , mkx,y ← KDFm (ckx,y )                                                                        ckir
+                                                                                                          x,y+1 , mkx,y ← KDFm (ckx,y )
+
+
+ (d) Asymmetric-ratchet updates: Alice and Bob start new symmetric chains with new ratchet keys                              (Section 2.9)
+                        i                                                                           i
+  Initiator A instance πA , stage [asym-ri:x], x ≥ 1                          Responder B instance πB , stage [asym-ri:x], x ≥ 1
+
+                                                                                                                                 $
+                                                                                                                         rchkB
+                                                                                                                             x ← Zq
+                                                                                                   ri                      A        B
+                                                                                            tmp, ckx,0 ← KDFr (rkx , (rchpkx−1 )rchkx )
+                                                                   rchpkB
+                                                                        x
+                                                                                                          ri      ri               ri
+                                                                                                        ckx,1 , mkx,0 ← KDFm (ckx,0 )
+                              (in practice in the associated data of a later message encrypted with mkri
+                                                                                                      x,0 )
+                                         A
+ tmp, ckri                        B rchkx−1
+          x,0 ← KDFr (rkx , (rchpkx )       )
+   ri      ri               ri
+ ckx,1 , mkx,0 ← KDFm (ckx,0 )
+
+                        i                                                                           i
+  Initiator A instance πA , stage [asym-ir:x], x ≥ 1                          Responder B instance πB , stage [asym-ir:x], x ≥ 1
+
+          $
+ rchkAx ← Zq
+                                  B rchkA
+ rkx+1 , ckir
+           x,0 ← KDFr (tmp, (rchpkx )
+                                        x )
+
+   ir      ir            ir
+ ckx,1 , mkx,0 ← KDFm (ckx,0 )                                     rchpkA
+                                                                        x
+
+                              (in practice in the associated data of a later message encrypted with mkir
+                                                                                                      x,0 )
+                                                                                                                                          B
+                                                                                            rkx+1 , ckir                     A rchkx
+                                                                                                      x,0 ← KDFr (tmp, (rchpkx )      )
+                                                                                                          ckx,1 , mkx,0 ← KDFm (ckir
+                                                                                                            ir      ir
+                                                                                                                                  x,0 )
+
+
+
+Figure 6: Signal protocol including preregistration of keys. Local actions are depicted in the left and right columns, and
+messages flow between them. We show only one step of the symmetric and asymmetric ratchets; they can be iterated
+arbitrarily. Variables storing keys are defined in Table 1, KDFr and KDFm in Figure 7, and session identifiers in Table 2.
+Dark red text indicates reordered actions in our model, as discussed in Section 5. Each stage derives message keys with
+the same index as the stage number, and chaining/root keys with the index for the next stage; the latter is passed as state
+from one stage to the next. State info st in asymmetric stages is defined as the root key used in the key derivation, and
+for symmetric stages st is defined as the chain key used in key derivation. Symmetric stages always start at y = 1 and
+increment. When an actor sends consecutive messages, the first message is a DH ratchet and then subsequent messages use
+the symmetric ratchet. When an actor replies, they always DH ratchet first; they never carry on the symmetric ratchet.
+
+                                                                     12
+
+                                                                                                             cki,j
+                                          rki
+                                                                                       HMACcki,j (0)                     HMACcki,j (1)
+
+        dh          HKDF(rki , dh, const2 )                                                                                       x
+                                                se
+                              st
+                                   ha
+                                     lf           co
+
+[منبع: متن اسلایدهای PowerPoint]
+
+===== ppt/slides/slide1.xml =====
+Signal/WhatsApp Secure Messaging
+Rashika Rawat
+
+===== ppt/slides/slide2.xml =====
+Introduction
+Only mass market chat-app to incorporate end to end encryption.
+Open Whisper Systems: End-to-end 
+encryption for texts, calls, and group chats on all platforms by 
+default – Signal Protocol
+Started roll out since late 2014
+Initially:
+ 
+only 
+for texts between two parties, but not for group chats or 
+calls
+only 
+worked between Android users, but not between Android and iOS or other platforms
+.
+
+===== ppt/slides/slide3.xml =====
+Verification
+
+===== ppt/slides/slide4.xml =====
+Protocol Overview
+
+===== ppt/slides/slide5.xml =====
+WhatsApp and Signal (App)
+WhatsApp
+Free, cross-platform instant messaging application
+Has over a billion users
+Ample features &amp; security
+Social venture
+Signal
+an
+ 
+encrypted
+ communications 
+application 
+for 
+Android
+ and 
+iOS
+Has a smaller user base of just over 1 million
+Open source/Peer reviewed
+Minimal features
+Security first
+Mainly used by activists
+
+===== ppt/slides/slide6.xml =====
+What is the signal protocol?
+basis for 
+WhatsApp and Signal’s end-to-end 
+encryption 
+Prevents third 
+parties and WhatsApp from having plaintext access to messages or calls 
+Encryption keys cannot 
+be used to go back in time to decrypt previously transmitted messages. 
+Every message has a unique lock and key
+
+===== ppt/slides/slide7.xml =====
+Protocol explained
+…
+Client Registration
+Initiating Session Setup 
+master_secret
+ = ECDH(
+Iinitiator
+, 
+Srecipient
+) || ECDH(
+Einitiator
+, 
+Irecipient
+) || ECDH(
+Einitiator
+, 
+Srecipient
+) || ECDH(
+Einitiator
+, 
+Orecipient
+) 
+The initiator uses HKDF to create a Root Key and Chain Keys from the 
+master_secret
+
+===== ppt/slides/slide8.xml =====
+Receiving Session Setup
+The recipient calculates the corresponding 
+master_secret
+The recipient deletes the One-Time Pre Key 
+uses HKDF to derive a corresponding Root Key 
+and Chain 
+Keys from the 
+master_secret
+ 
+Exchanging Messages
+clients exchange messages that are protected with a Message Key 
+New chain key is calculated after each new message
+
+===== ppt/slides/slide9.xml =====
+Security Threats
+Tobias 
+Boelter
+ suggested – security researcher
+…
+WhatsApp has the ability to force the generation of new encryption 
+keys for 
+receipients
+ 
+for offline 
+users
+re-encrypt messages with new keys and send them 
+again
+The recipient is not made aware of this change in 
+encryption
+Could allow WhatsApp 
+to intercept and read 
+single targeted messages
+
+===== ppt/slides/slide10.xml =====
+Furthermore
+1. What about the metadata
+?
+phone numbers 
+Timestamps
+App usage
+2. What about Facebook
+?
+Ad 
+targetting
+
+===== ppt/slides/slide11.xml =====
+Signal App
+Pros
+Vulnerability not inherent to Signal
+a sent message will fail to be 
+delivered
+Limited functionality
+No advertising to target
+Cons
+Convince people to use it
+Could force officials to keep an eye its users
+No app usage behavior is noted
+Auto-deletion
+
+===== ppt/slides/slide12.xml =====
+Not really such a big threat
+…
+not a "
+backdoor”
+Keys changes are detected by the sender (notified) even though they are only notified after the recipient receives the message
+…
+Risks can be mitigated
+Not enabled by default
+Should the notification be blocking or non-blocking? 
+Blocking could make things worse because of leaked metadata
+Need to keep its user base in mind
+
+===== ppt/slides/slide13.xml =====
+So what next?
+More chat apps to incorporate Signal Protocol
+WhatsApp made a huge step forward in privacy
+There will always be trade-offs 
+WhatsApp decision to non-block users 
+is justified
+Cannot compensate on user experience
+Claims like these could force the use of less secure apps
+
+===== ppt/slides/slide14.xml =====
+References
+http://www.tomshardware.com/news/whatsapp-signal-complete-end-to-end-encryption,31555.html
+https://en.wikipedia.org/wiki/Signal_(software)
+https://en.wikipedia.org/wiki/Signal_Protocol
+https://www.theguardian.com/technology/2017/jan/13/whatsapp-backdoor-allows-snooping-on-encrypted-messages
+http://indianexpress.com/article/technology/social/whatsapps-end-to-end-encryption-enable-feature-how-to-use/
+https://www.whatsapp.com/security/
+http://www.pcadvisor.co.uk/feature/internet/how-secure-is-whatsapp-whatsapp-security-encryption-explained-3637780/
+http://metro.co.uk/2017/03/27/what-is-whatsapp-encryption-6535899/
+https://venturebeat.com/2016/05/04/3-potential-holes-in-whatsapps-end-to-end-encryption/
+https://security.stackexchange.com/questions/139493/is-signal-still-more-secure-than-whatsapp
+https://theintercept.com/2016/06/22/battle-of-the-secure-messaging-apps-how-signal-beats-whatsapp/
+https://www.lifehacker.com.au/2017/05/secure-messaging-app-showdown-whatsapp-vs-signal/
+https://techcrunch.com/2017/01/22/whatsapp-signal-and-dangerously-ignorant-journalism/
+https://www.theguardian.com/technology/2017/jan/14/whatsapp-vulnerability-secure-messaging-apps
+https://whispersystems.org/blog/there-is-no-whatsapp-backdoor/
+ 
+
+===== ppt/slides/slide15.xml =====
+https://
+www.google.co.nz
+/
+url?sa
+=
+i&amp;rct
+=
+j&amp;q
+=&amp;
+esrc
+=
+s&amp;source
+=
+images&amp;cd
+=&amp;
+cad=
+rja&amp;uact
+=8&amp;ved=0ahUKEwjd5vObv4PUAhXpj1QKHfpiBfcQjRwIBw&amp;url=https%3A%2F%2Fwww.ghacks.net%2F2013%2F06%2F21%2Fprevent-whatsapp-from-updating-the-last-seen-time%2F&amp;psig=AFQjCNGNJwOPCLqEcun7kMkTY-SbyoKEDg&amp;ust=1495542172989162
+https://
+www.google.co.nz
+/
+url?sa
+=
+i&amp;rct
+=
+j&amp;q
+=&amp;
+esrc
+=
+s&amp;source
+=
+images&amp;cd
+=&amp;cad=
+rja&amp;uact
+=8&amp;ved=0ahUKEwjqhtTWv4PUAhUkjlQKHerdBVIQjRwIBw&amp;url=http%3A%2F%2Fsofteclabs.com%2Fhow-to-manage-seen-last-seen-status-facebook-whatsapp%2F&amp;psig=AFQjCNGNJwOPCLqEcun7kMkTY-SbyoKEDg&amp;ust=1495542172989162
+
+===== ppt/slides/slide16.xml =====
+Thank You

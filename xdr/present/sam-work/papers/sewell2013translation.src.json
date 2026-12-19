@@ -1,0 +1,18 @@
+{
+ "citekey": "sewell2013translation",
+ "title": "Translation Validation for a Verified OS Kernel",
+ "authors": [
+  "Thomas Arthur Leck Sewell",
+  "Magnus O. Myreen",
+  "Gerwin Klein"
+ ],
+ "year": 2013,
+ "venue": "Proc. 34th ACM SIGPLAN Conference on Programming Language Design and Implementation (PLDI 2013), 471-482",
+ "doi": "10.1145/2491956.2462183",
+ "url": "https://doi.org/10.1145/2491956.2462183",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "dca67742a732223a68b37299d6b510b4474ef5b8a0ae5c4779c3c8701ec24b12",
+ "pdf": "sam-work/papers/sewell2013translation.pdf"
+}

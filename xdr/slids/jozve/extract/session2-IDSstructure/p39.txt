@@ -1,0 +1,147 @@
+انواع قالب های سطح هسته برای میانگیری فراخوانی های سیستمی
+Technique
+
+OS examples
+
+What it does
+
+Privilege needed
+
+Stability / compatibility
+
+Detectability
+
+Performance
+
+Typical use
+
+SSDT / syscall table
+hooking
+
+Windows SSDT
+
+Replace syscall table
+entries to intercept
+syscalls
+
+Kernel driver, high
+
+Very low on modern
+Windows (PatchGuard);
+breaks on updates
+
+Easily detectable by
+tampering checks
+
+Low overhead
+
+Legacy rootkits /
+research
+
+Inline kernel patching
+(code patching / inline
+hooks)
+
+Windows/Linux
+
+Overwrite function
+prologue to jump to
+handler
+
+Kernel driver / module
+
+Very fragile; breaks with
+patches, KASLR; can
+crash
+
+Detectable via code
+integrity checks
+
+Low latency
+
+Rootkits, evasive hooks
+
+Filter drivers (minifilter)
+
+Windows minifilter
+
+Moderate, welloptimized
+
+AV/IDS file and I/O
+monitoring
+
+Kernel callbacks /
+notification APIs
+
+Designed to be
+Register with I/O stack to Signed kernel driver with
+High — supported by OS visible/legitimate; harder
+observe/modify FS ops
+proper API
+to flag as malicious
+
+Windows
+PsSetCreateProcessNotif Use OS-provided callback
+y, Linux security/LSM
+APIs
+hooks
+
+Kernel driver / LSM
+module
+
+Stable and forwardcompatible
+
+Expected/legitimate —
+low false-positive detect
+
+Low overhead
+
+Legitimate security
+products
+
+Kernel modules hooking
+syscall table (Linux)
+
+Linux syscall_table
+
+Replace syscall table
+pointer entries
+
+Kernel module, root
+
+Fragile; many distros
+restrict module loading
+
+Detectable; module
+listings
+
+Low overhead
+
+Research / rootkits
+(legacy)
+
+kprobes / tracepoints /
+ftrace / eBPF
+
+Linux kprobes, eBPF
+
+Instrument kernel
+functions/tracepoints
+
+Depends (eBPF needs
+kernel support, BPF
+syscalls)
+
+Very stable if available
+
+Less intrusive; can be
+audited but stealthy
+
+Low to moderate; eBPF
+efficient
+
+Production tracing/IDS
+(Falco, BPF-based
+monitors)
+
+

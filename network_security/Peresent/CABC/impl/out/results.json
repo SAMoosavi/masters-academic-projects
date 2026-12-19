@@ -1,0 +1,85 @@
+{
+  "environment": {
+    "python": "3.14.10",
+    "machine": "Linux-7.3.6-17-omarchy-x86_64-with-glibc2.44",
+    "processor": "unknown",
+    "curve": "secp256r1 (P-256), order q ~ 2^256"
+  },
+  "ms_median_of_10": {
+    "scalar_mult": 1.4480154999318984,
+    "point_add": 0.029800499987686635,
+    "inversion_mod_q": 0.0027025000690628076,
+    "H1": 0.0036019998788106022,
+    "sign": 1.3297515000658677,
+    "verify": 8.0722485000706,
+    "ledger_query_us": 5.36
+  },
+  "ops": {
+    "sign": {
+      "scalar_mult": 1,
+      "point_add": 0
+    },
+    "verify": {
+      "scalar_mult": 4,
+      "point_add": 3
+    },
+    "device_per_handshake": {
+      "scalar_mult": 2,
+      "point_add": 0,
+      "note": "one scalar mult to sign plus one to build x_i*PK_j"
+    }
+  },
+  "trust_simulation": {
+    "window": 30,
+    "threshold": 0.6,
+    "failures": "50-60",
+    "values": {
+      "1": 0.6667,
+      "20": 0.9545,
+      "49": 0.9804,
+      "60": 0.5108,
+      "70": 0.5278,
+      "80": 0.5691,
+      "100": 0.8824
+    },
+    "first_denied_interactions": [
+      58,
+      59,
+      60
+    ]
+  },
+  "forgery": {
+    "yeh_valid_verifies": true,
+    "yeh_forged_verifies_under_fake_pk": true,
+    "yeh_forged_verifies_under_real_pk": false,
+    "cabc_valid_verifies": true,
+    "cabc_type1_forgery_attempts": 6,
+    "cabc_type1_any_accepted": false
+  },
+  "scenarios": {
+    "cases": [
+      {
+        "case": "normal handshake at t=100",
+        "ok": true,
+        "reason": "accepted"
+      },
+      {
+        "case": "replay 61 s later (window 30 s)",
+        "ok": false,
+        "reason": "timestamp-out-of-window"
+      },
+      {
+        "case": "forged signature",
+        "ok": false,
+        "reason": "bad-signature"
+      },
+      {
+        "case": "device with 12 recent failures",
+        "ok": false,
+        "reason": "trust-below-threshold"
+      }
+    ],
+    "handshake_ms": 18.24,
+    "handshakes_per_second": 54.8
+  }
+}

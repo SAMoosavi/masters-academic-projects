@@ -1,0 +1,11 @@
+دور خوردن قالب های نظارتی
+• Of all the components included in modern endpoint security products, the most
+
+• widely deployed are DLLs responsible for function hooking, or interception. These DLLs provide
+• defenders with a large amount of important information related to code execution, such as the
+• parameters passed to a function of interest and the values it returns.
+• hijacking function calls with strategic rewrites of jump instructions.
+• detours, a popular library, replaces code snippets with detours (custom functions) and trampolines
+(original code containers) to achieve this, allowing developers to intercept and manipulate function behavior
+
+

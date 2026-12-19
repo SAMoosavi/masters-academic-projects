@@ -1,0 +1,138 @@
+[شکل ۸: آزمایش امنیتی و اوراکل‌ها]
+the security model. In particular, we do not include identities, because they are not included in Signal’s key
+derivation or associated data of encrypted messages. This means that the unknown key share attack against
+TextSecure [37] is not considered an attack in our model: Alice’s session with Eve will have the same session
+identifier as Bob’s session with Alice.
+
+4.3. Freshness
+    From a key exchange perspective, the novelty of Signal is the different security goals of different stages’
+session keys. The subtle differences between those security goals are captured in the details of the threat model.
+Previously, we provided the adversary with powerful queries with which it can break any protocol. We now
+define the so-called freshness predicate fresh to constrain that power, effectively specifying the details of the
+threat model.
+    Our goal when defining fresh is to describe the best security condition that might be provable for each of
+Signal’s message keys based on the protocol’s design; here, “best” is with respect to the maximal combinations
+of secrets learned by the adversary. That is, we use the structure of the protocol to infer which attacks cannot
+possibly be prevented, and rule them out by restricting the adversary. Our goal is to prove that, working from
+
+
+                                                         16
+
+   ms-ind
+ExpΠ,n P ,nM ,nS ,ns
+                     (A):                                                      RevSessKey(u, i, s):
+                                                                                    i
+        $
+ 1: b ← {0, 1}
+                                                                                1: πu .rev_session[s] ← true
+                                                                                             i
+                                                                                2: return πu   .k[s]
+ 2: tested ← ⊥
+ 3: // generate long-term and semi-static keys                                 RevLongTermKey(u):
+ 4: for u = 1 to nP do                                                          1: rev_ltku ← true
+ 5:
+                       $
+        (ipku , iku ) ← KeyGen()                                                2: return iku
+ 6:     for preid = 1 to nM do                                                 RevMedTermKey(u, preid):
+                                      $
+
+[تعریف ۳]
+key mk, , it saves that as the session key (k ) and sets the stage’s status to accept.
+
+
+                                                         15
+
+4.2. Key Indistinguishability Experiment
+    Having defined a multi-stage key exchange protocol, we can now set up the experiment for key indistin-
+guishability. As is typical in key exchange security models, the experiment establishes long-term keys and then
+allows the adversary to interact with the system. The adversary can direct parties to start sessions with particular
+medium-term keys, and can control the delivery of messages to parties (including modifying, dropping, delaying,
+and inserting messages). The adversary can learn various long-term or per-session secret information from
+parties via reveal queries, and at any point can choose a single stage of a single session to “test”. They are then
+given either the real session key from this stage, or a random key from the same keyspace, and asked to decide
+which was given. If they decide correctly, we say they win the experiment. This is formalized in the following
+definition and corresponding experiment.
+Definition 3 (Multi-stage key indistinguishability). Let Π be a key exchange protocol. Let nP , nM , nS , ns ∈ N.
+Let A be a probabilistic algorithm that runs in time polynomial in the security parameter. Define
+                                                            h                            i
+                         Advms-ind
+                             Π,nP ,nM ,nS ,ns (A) = |2 · Pr   Expms-ind
+                                                                 Π,nP ,nM ,nS ,ns (A) = 1  − 1|
+
+where the security experiment Expms-ind
+                                     Π,nP ,nM ,nS ,ns (A) is as defined in Figure 8. Note nS and ns are upper bounds
+on the number of sessions per party and number of stages per session that can be established. We call an
+adversary efficient if it runs in time polynomial in the security parameter.
+Note that Expms-ind includes the following global variables:
+  • b: a challenge bit
+  • tested = (u, i, s) or ⊥: recording the inputs to the query Test(u, i, s) or ⊥ if no Test query has happened
+Furthermore, Expms-ind extends the per-session state πui with the following experiment variables:
+      i                     λ                      i
+  • πu .rand[s] ∈ {0, 1} : random coins for πu ’s sth stage
+      i
+  • πu .preid ∈ {1, . . . , nM }: the index of the owner’s medium-term key to use
+      i
+  • πu .peerpreid ∈ {1, . . . , nM }: the index of the alleged peer’s medium-term key
+
+[اوراکل DDH و فرض GDH]
+    There is a proof obligation to show that the simulation of these queries does not allow an adversary to
+distinguish the two games. One way to do this is by using Gap-DH in the random oracle model, assuming that
+the KDF is a random oracle. In the simulation, whenever the adversary makes a query to the random oracle,
+the challenger tests the relevant part of the argument using the DDH oracle to determine whether the adversary
+has successfully derived the DH secret. If so, the simulation can terminate and the challenger uses this value in
+the Gap-DH game. This is the approach we take.
+    There are known issues with the ROM. An alternative to Gap-DH is to take a PRF-ODH (pseudorandom
+function with oracle DH) assumption, which effectively provides an oracle for session key computations, and
+(roughly) asserts that it is hard to solve computational DH even with access to the oracle. The game hop then
+takes the computational DH values from the PRF-ODH game, and answers RevSessKey queries by querying
+the oracle. The probability jump over the game is thus bounded by the PRF-ODH advantage.
+    There is a further complication in the case of Signal. In most normal DH protocols, there is only one method
+to compute a session key given a collection of secret inputs; such a method could be called a “combinator”. For
+example, in NAXOS the combinator hashes one long-term key and uses that as a DH exponential. In Signal, on
+the other hand, there are many different combinators, and the oracle we use must be sufficiently flexible to
+simulate all of them. Thus, we have the following options:
+ (i) Define a PRF-ODH game parameterised by the combinator K used to assemble secrets into the arguments
+     to the KDF. For each different type of key in Signal, assume hardness of this game and use this assumption
+     to justify a game hop.
+(ii) Assume that the KDF is a random oracle, and justify the game hop directly from the ROM and Gap-DH.
+We choose the latter option, since we believe that the former hardness assumption is not necessarily justified.
+However, we conjecture that a carefully-formulated PRF-ODH game could be proven hard in the ROM, and
+therefore that one proof could effectively take either option depending on the reader’s opinions. We leave such
+
+[مدل اوراکل تصادفی]
+
+                                C3: Asymmetric ratchet,       C3.1: cleanEE               Like C2.4
+G0   G1    G2   G3                   initial stages         C3.2: not cleanEE                G70
+
+
+
+
+                                                                                 C4.1.1: clean prev.        Like C3.2
+                                                             C4.1: asym-ir
+                                C4: Asymmetric ratchet,                          C4.1.2: clean curr.        Like C3.1
+                                   non-initial stages
+                                                                                 C4.2.1: clean prev.        Like C3.2
+                                                             C4.2: asym-ri
+
+[اوراکل‌های افشا در تازگی]
+edges, it cannot compute the session key. The adversary can learn the secret corresponding to an edge if it can
+compromise one of the two endpoints; thus, if an adversary can learn, e.g., the initiator A’s ikA and ekA , it can
+derive the secrets corresponding to all edges. A similar observation can be made for the responder.
+    A vertex cover7 of Figure 3 gives a way for the adversary to compute the relevant session key directly. We
+can think of our freshness predicate as excluding all such vertex covers; if all DH pairs were included in the
+KDF, this would yield the standard eCK freshness predicate.
+    In stages after the initial ones, we define modified freshness conditions to capture Signal’s post-compromise
+security properties. These conditions are recursive: either the stage was fresh already, or it becomes fresh
+through the introduction of new secrets.
+    The freshness predicate fresh for our experiment works hand-in-hand with a variety of sub-predicates
+(cleantriple , cleantriple+DHE , cleanasym-ir , cleanasym-ri , cleansym-ir and cleansym-ri ) which are highly specialized
+to Signal to capture the exact type of security achieved in Signal’s different types of stages. In turn, each of
+these sub-predicates are themselves based on a variety of underlying predicates (for example, cleanEL , cleanEM ,
+and cleanEE ). These sub-predicates are introduced in Sections 4.3.1 and 4.3.2, and 4.3.3.
+Definition 4 (Validity and freshness). Let s be a stage in the ith session at agent u, and let τ = πui .type[s]
+be its type (e.g. triple, triple+DHE, . . . ) as specified in Table 2. It is is valid if it has accepted and the
+adversary has not revealed either its session key or the session key of any session with the same identifier, and
+fresh if it additionally satisfies cleanness:
+                 cleanτ (u, i, s) is defined in the following sections
+                   valid(u, i, s) = (πui .status[s] = accept) ∧ ¬πui .rev_session[s]
+                                          ∧ ∀ j : πui .sid[s] = ππj i .peerid .sid[s] =⇒ ¬ππj i .peerid .rev_session[s]

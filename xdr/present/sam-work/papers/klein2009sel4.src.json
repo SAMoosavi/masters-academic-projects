@@ -1,0 +1,29 @@
+{
+ "citekey": "klein2009sel4",
+ "title": "seL4: Formal Verification of an OS Kernel",
+ "authors": [
+  "Gerwin Klein",
+  "Kevin Elphinstone",
+  "Gernot Heiser",
+  "June Andronick",
+  "David Cock",
+  "Philip Derrin",
+  "Dhammika Elkaduwe",
+  "Kai Engelhardt",
+  "Rafal Kolanski",
+  "Michael Norrish",
+  "Thomas Sewell",
+  "Harvey Tuch",
+  "Simon Winwood"
+ ],
+ "year": 2009,
+ "venue": "Proc. 22nd ACM Symposium on Operating Systems Principles (SOSP 2009), 207-220",
+ "doi": "10.1145/1629575.1629596",
+ "url": "https://doi.org/10.1145/1629575.1629596",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "4c88f24e0839695c694c48717612f22c9c2b98bbc3499e83b6255688eb72ebc7",
+ "pdf": "sam-work/papers/klein2009sel4.pdf",
+ "pdf_note": "NICTA author copy (trustworthy.systems), not the ACM typeset version"
+}

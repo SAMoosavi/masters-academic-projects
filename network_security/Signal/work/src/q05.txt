@@ -1,0 +1,211 @@
+[منبع: مقاله، بخش ۴ تا ۴.۲]
+in our threat model the fact that it is possible to make some security guarantees, if some, but not all, random
+numbers are compromised.
+    The trust assumptions on the registration channel are not defined; Signal specifies a mandatory method for
+participants to verify each other’s identity keys through an out-of-band channel, but most implementations do
+not require such verification to take place before messaging can occur. Without it, an untrusted key distribution
+server can impersonate any agent.
+    Signal’s mechanisms suggest a lot of effort has been invested to protect against the loss of secrects used in
+specific communications. If the corresponding threat model is an attacker gaining (temporary) access to the
+device, it becomes crucial if certain previous secrets and decrypted messages can be accessed by the attacker or
+not: generating new message keys is of no use if the old ones are still recoverable. This, in turn, depends on
+whether deletion of messages and previous secrets has been effective. This is known to be a hard problem,
+especially on flash-based storage media [66], which are commonly used on mobile phones.
+
+4. Security Model
+In this section we present a security model for multi-stage key exchange, which we then apply to model
+Signal’s initial key exchange as well as its ratcheting scheme. Our model allows multiple parties to execute
+multiple, concurrent sessions; each session has multiple stages. For Signal, the session represents a single chat
+between two parties, and each stage represents a new application of the ratchet. Figure 6 depicts, roughly, a
+single session. There are three types of stage in Signal: the initial key exchange, asymmetric ratcheting, and
+symmetric ratcheting. In addition, ratcheting stages differ based on whether they are used for generating keys
+for the initiator to send to the responder (denoted -ir) or vice versa (denoted -ri). For our purposes, every stage
+generates a session key; depending on the stage, this will be either the sending or the receiving message key.
+On the choice of model. We choose to study the security of Signal in the traditional key exchange notion of key
+indistinguishability [7, 8] (albeit a multi-stage variant), as opposed to a monolithic secure channel notion such
+as authenticated and confidential channel establishment (ACCE) [43]. It is often preferable to analyze the key
+exchange portion independently from the message transport layer, and then compose this with authenticated
+encryption to establish a secure channel [22]. Monolithic notions like ACCE are necessary for protocols such
+as TLS, which use the session key (or values derived from it) in the channel establishment and thus prevent a
+clean separation for composition. As indicated by the parenthetical comments under message arrows in Figure 6,
+Signal uses message keys to authenticate not just data (which is omitted from our key exchange model) but also
+handshake messages. In our proof, we therefore modify the protocol to instead send these handshake messages
+in the clear, with authentication enforced via our freshness predicate. We discuss these modifications further in
+Section B.1.
+    Another subtlety compared to the multi-stage key exchange model of Fischlin and Günther is that QUIC
+and TLS 1.3 demand a linear sequence of stages, whereas for our model of Signal we use a tree of stages, as
+seen in Figure 1.
+Model notation. We present our model as a pseudocode experiment where the primitive in question (the
+multi-stage key exchange protocol) is modelled as a tuple of algorithms, and then an adversary interacts with the
+experiment. This approach is commonly used in many other areas of cryptography, but less so in key exchange
+papers. Compared with models and experiments presented in textual format, we argue that our approach makes
+it easier to understand some precise details, and easier to see subtleties in variations.
+    We adopt the following notational and typographic conventions. Monotype text denotes constants; serif text
+denotes algorithms and variables associated with the actual protocol (variables are italicized); and sans-serif
+text denotes algorithms, oracles, and variables associated with the experiment. Algorithms and Oracles start
+with upper-case letters; variables start with lower-case letters. We use object-oriented notation to represent
+collections of variables. In particular, we will use πui to denote the collection of variables that party u uses in its
+ith protocol execution (“session”). To denote the variable v in stage s of party u’s ith session, we write πui .v[s];
+note s is not (necessarily) a natural number. For Signal, s is [0] for the session setup stage; [sym-ir:x,y] or
+[sym-ri:x,y] for symmetric sending or receiving stages; or [asym-ri:x] or [asym-ir:x] for the 1st and 2nd
+portions of the xth asymmetric stage. (See also Figure 1 and Figure 6.)
+    DH protocols conventionally use both ephemeral keys (unique to a session) and long-term keys (in all
+sessions of an agent). Signal’s prekeys do not fit cleanly into this separation, and in order to follow the
+conventions of the field we refer to the reused DH keys as “medium-term keys”.
+Generality of our model. Some aspects of our model are quite general, and others are very specific to Signal.
+Our formulation of a multi-stage key exchange protocol as a tuple of algorithms, as well as the main experiment
+and oracles in Figure 8, should be applicable to any multi-stage key exchange protocol that includes semi-static
+(medium term) keys. However, our freshness definition is highly customized to Signal via our clean clauses,
+since we aim to precisely characterize the security properties of Signal’s keys.
+
+
+
+                                                          14
+
+    The level of generality is an important decision when designing a security model for a protocol like Signal:
+on one hand, a general model allows analysis of and comparison to other protocols; on the other, of necessity it
+does not allow fine-grained statements about the specific protocol under consideration. Our model lies towards
+the centre of this spectrum: we aim to keep the overall structure relatively independent of Signal (though of
+necessity we added support for medium-term keys), while the cleanness predicates described later allow us to
+make fine-grained assertions which capture as much as possible.
+Medium-term key authentication. Signal’s medium-term keys are signed by the same identity key used for
+DH, breaking key separation. Although there has been some analysis of this form of key reuse [28, 60], it is
+nontrivial to prove secure. We instead enforce authentication by fiat, allowing the adversary to select any of the
+medium-term keys owned by an agent, but not to inject their own. In the game, this is implemented as an extra
+argument when the adversary creates a new session.
+
+4.1. Multi-Stage Key Exchange Protocol
+Definition 1 (Multi-stage key exchange protocol). A multi-stage key exchange protocol Π is a tuple of algorithms,
+along with a keyspace K and a security parameter λ indicating the number of bits of randomness each session
+requires. The algorithms are:
+                  $
+   • KeyGen() 7→ (ipk , ik ): A probabilistic long-term key generation algorithm that outputs a long-term public
+     key / secret key pair (ipk , ik ). In Signal, these are called “identity keys”.
+                                 $
+   • MedTermKeyGen(ik ) 7→ (prepk , prek ): A probabilistic medium-term key generation algorithm that takes
+     as input a long-term secret key ik and outputs a medium-term public key / secret key pair (prepk , prek ).
+     In Signal, these are called “signed prekeys”; in the key exchange literature, they are sometimes called
+     “semi-static keys”.
+                                         $    0   0
+   • Activate(ik , prek , role, peerid) 7→ (π , m ): A probabilistic protocol activation algorithm that takes as input
+     a long-term secret key ik, a medium-term secret key prek, a role role ∈ {init, resp}, and optionally an
+     identifier of its intended peer peerid, and outputs a state π 0 and (possibly empty) outgoing message m0 .
+                             $     0   0
+   • Run(ik , prek , π, m) 7→ (π , m ): A probabilistic protocol execution algorithm that takes as input a long-term
+     secret key ik, a medium-term secret key prek, a state π , and an incoming message m, and outputs an
+     updated state π 0 and (possibly empty) outgoing message m0 .
+Definition 2 (State). A state π is a collection of the following variables:
+  • π.role ∈ {init, resp}: the instance’s role
+  • π.peerid: the identifier of the alleged peer
+  • π.peeripk: the peer’s long-term public key
+  • π.peerprepk: the peer’s medium-term public key
+  • π.status[s] ∈ {ε, active, accept, reject}: execution status for stage s, set to active upon start of a
+     new stage, and set to accept or reject by computation of the stage’s ratchet key.
+  • π.k[s] ∈ K: the session key output by stage s
+  • π.st[s]: any additional protocol state values that a previous stage gives as input to stage s (defined as part
+     of the protocol).
+  • π.sid[s]: the identifier of stage s of session π ; this is view the actor has of the session π in stage s, as
+     defined in Figure 6.
+  • π.type[s]: the type of freshness required for this stage to have security. For Signal, this is triple,
+     triple+DHE, asym-ir, asym-ri, sym-ir or sym-ri.
+The state of an instance π in our experiment models “real” protocol state that an implementation would keep
+track of and use during protocol execution. We will supplement this in the experiment with additional variables
+that are artificially added for the experiment. These are administrative identifiers, used to formally reason about
+what is happening in our security experiment, e.g., to identity sessions and partners.
+
+4.1.1. Instantiating Signal in terms of Definition 1. The KeyGen and MedTermKeyGen algorithms corre-
+spond to the first two lines of Figure 6(a).
+    Activate sets each party’s intended role, as well as optionally specifies the identifier of their intended peer.
+    The Run algorithm incorporates the rest of Figure 6; a state machine within the Run algorithm can
+straightforwardly decide which stage to execute based on the current state of the session as well as identifiers
+within the incoming real-world protocol messages that unambiguously distinguish stages.
+    The initiator and responder each learn and set peeripk and peerprepk during the execution of Run in
+Figure 6(b); the responder also learns and sets peerid during execution. In remaining calls to the Run algorithm,
+additional variables are set for each stage. Each stage’s state type (type) is set when the stage begins, and the
+stage’s status is set to active at the same time. The stage’s session identifier (sid) and state (st) are set within
+the stage as soon as the values indicated in Table 2 have been derived. When the stage computes its message
+key mk, , it saves that as the session key (k ) and sets the stage’s status to accept.
+
+
+                                                         15
+
+4.2. Key Indistinguishability Experiment
+    Having defined a multi-stage key exchange protocol, we can now set up the experiment for key indistin-
+guishability. As is typical in key exchange security models, the experiment establishes long-term keys and then
+allows the adversary to interact with the system. The adversary can direct parties to start sessions with particular
+medium-term keys, and can control the delivery of messages to parties (including modifying, dropping, delaying,
+and inserting messages). The adversary can learn various long-term or per-session secret information from
+parties via reveal queries, and at any point can choose a single stage of a single session to “test”. They are then
+given either the real session key from this stage, or a random key from the same keyspace, and asked to decide
+which was given. If they decide correctly, we say they win the experiment. This is formalized in the following
+definition and corresponding experiment.
+Definition 3 (Multi-stage key indistinguishability). Let Π be a key exchange protocol. Let nP , nM , nS , ns ∈ N.
+Let A be a probabilistic algorithm that runs in time polynomial in the security parameter. Define
+                                                            h                            i
+                         Advms-ind
+                             Π,nP ,nM ,nS ,ns (A) = |2 · Pr   Expms-ind
+                                                                 Π,nP ,nM ,nS ,ns (A) = 1  − 1|
+
+where the security experiment Expms-ind
+                                     Π,nP ,nM ,nS ,ns (A) is as defined in Figure 8. Note nS and ns are upper bounds
+on the number of sessions per party and number of stages per session that can be established. We call an
+adversary efficient if it runs in time polynomial in the security parameter.
+Note that Expms-ind includes the following global variables:
+  • b: a challenge bit
+  • tested = (u, i, s) or ⊥: recording the inputs to the query Test(u, i, s) or ⊥ if no Test query has happened
+Furthermore, Expms-ind extends the per-session state πui with the following experiment variables:
+      i                     λ                      i
+  • πu .rand[s] ∈ {0, 1} : random coins for πu ’s sth stage
+      i
+  • πu .preid ∈ {1, . . . , nM }: the index of the owner’s medium-term key to use
+      i
+  • πu .peerpreid ∈ {1, . . . , nM }: the index of the alleged peer’s medium-term key
+      i
+  • πu .rev_session[s] ∈ {true, false}: whether RevSessKey(u, i, s) was called or not; default false
+      i
+  • πu .rev_random[s] ∈ {true, false}: whether RevRand(u, i, s) was called or not; default false
+      i
+  • πu .rev_state[s] ∈ {true, false}: whether RevState(u, i, s) was called or not; default false
+
+We are working in the post-specified peer model, where the peer’s identity can be learned by the actor during
+the execution of the protocol, by virtue of learning the peer’s public key; and similarly for the peer’s semi-static
+key. (In Signal, the initiator will be activated with the identifier of their intended peer, but the responder will
+only learn the identity of their intended peer during protocol execution.) Certain aspects of the experiment
+require the administrative index of the corresponding key, and thus, we assume that πui .peerid is set to the
+corresponding identity upon πui .peeripk being set; and similarly for the semi-static key index πui .peerpreid upon
+πui .peerprepk being set. (Recall that experiment-only variables are in sans-serif .)
+
+4.2.1. Session identifiers. We define the session identifiers sid[s] for each stage [s] of Signal in Table 2. It is
+important to note that these session identifiers only exist in our model, not in the protocol specification itself.
+We use them to we define restrictions on the adversary’s allowed behaviour in our model, so that we can make
+precise security statements: we will generally restrict the adversary from making queries against any session
+with the same session identifier as the Test session. If two sessions have equal session identifiers we say that
+they are “matching”.
+    The precise components of the session identifiers are crucial to our definition of security: the more information
+is included in the session identifier, the more specific the restriction on the adversary and hence the stronger
+the security model. In particular, we do not include identities, because they are not included in Signal’s key
+
+[تعریف ۴]
+graph, the edges can be seen as the individual secrets established between initiator and responder, on which the
+secrecy of the session keys is based. If the adversary cannot learn the secret corresponding to one of these
+edges, it cannot compute the session key. The adversary can learn the secret corresponding to an edge if it can
+compromise one of the two endpoints; thus, if an adversary can learn, e.g., the initiator A’s ikA and ekA , it can
+derive the secrets corresponding to all edges. A similar observation can be made for the responder.
+    A vertex cover7 of Figure 3 gives a way for the adversary to compute the relevant session key directly. We
+can think of our freshness predicate as excluding all such vertex covers; if all DH pairs were included in the
+KDF, this would yield the standard eCK freshness predicate.
+    In stages after the initial ones, we define modified freshness conditions to capture Signal’s post-compromise
+security properties. These conditions are recursive: either the stage was fresh already, or it becomes fresh
+through the introduction of new secrets.
+    The freshness predicate fresh for our experiment works hand-in-hand with a variety of sub-predicates
+(cleantriple , cleantriple+DHE , cleanasym-ir , cleanasym-ri , cleansym-ir and cleansym-ri ) which are highly specialized
+to Signal to capture the exact type of security achieved in Signal’s different types of stages. In turn, each of
+these sub-predicates are themselves based on a variety of underlying predicates (for example, cleanEL , cleanEM ,
+and cleanEE ). These sub-predicates are introduced in Sections 4.3.1 and 4.3.2, and 4.3.3.
+Definition 4 (Validity and freshness). Let s be a stage in the ith session at agent u, and let τ = πui .type[s]
+be its type (e.g. triple, triple+DHE, . . . ) as specified in Table 2. It is is valid if it has accepted and the
+adversary has not revealed either its session key or the session key of any session with the same identifier, and
+fresh if it additionally satisfies cleanness:
+                 cleanτ (u, i, s) is defined in the following sections
+                   valid(u, i, s) = (πui .status[s] = accept) ∧ ¬πui .rev_session[s]
+                                          ∧ ∀ j : πui .sid[s] = ππj i .peerid .sid[s] =⇒ ¬ππj i .peerid .rev_session[s]

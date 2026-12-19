@@ -1,0 +1,19 @@
+{
+ "citekey": "een2004minisat",
+ "title": "An Extensible SAT-solver",
+ "authors": [
+  "Niklas Een",
+  "Niklas Sorensson"
+ ],
+ "year": 2004,
+ "venue": "Theory and Applications of Satisfiability Testing (SAT 2003), LNCS 502-518",
+ "document": "extended version 1.2 (23 pp); local PDF pagination; pdftotext extraction drops the 'c' glyph (\"a tivity\", \"heuristi\") - quotes must be read visually, not copied from the extract",
+ "pages": 23,
+ "doi": "10.1007/978-3-540-24605-3_37",
+ "url": "https://doi.org/10.1007/978-3-540-24605-3_37",
+ "access": "open",
+ "status": "MISMATCH (year 2004, not 2003; extended version, not LNCS 502-518 pagination)",
+ "retrieved": "2026-11-12",
+ "sha256": "53197dbd783c924a2627d75e305706297988494265bd5e5ec873840e5d797ac4",
+ "pdf": "sam-work/papers/een2004minisat.pdf"
+}

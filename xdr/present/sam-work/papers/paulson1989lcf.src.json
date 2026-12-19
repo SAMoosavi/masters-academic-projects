@@ -1,0 +1,17 @@
+{
+ "citekey": "paulson1989lcf",
+ "title": "The Foundation of a Generic Theorem Prover",
+ "authors": [
+  "Lawrence C. Paulson"
+ ],
+ "year": 1989,
+ "venue": "Journal of Automated Reasoning 5(3):363-397",
+ "doi": "10.1007/BF00248324",
+ "url": "https://doi.org/10.1007/BF00248324",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "376a977a17679176cb8715d7592aca59806093afaee47d417a99f575945be81c",
+ "pdf": "sam-work/papers/paulson1989lcf.pdf",
+ "pdf_note": "author technical-report version (Cambridge TR130) of the JAR article; same text, different typesetting"
+}

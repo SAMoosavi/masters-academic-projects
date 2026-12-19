@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>پاسخ تمرین رمزنگاری کاربردی</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm; }
+  body {
+    font-family: Vazirmatn, "DejaVu Sans", sans-serif;
+    direction: rtl;
+    font-size: 11pt;
+    line-height: 1.85;
+    color: #000;
+  }
+  h1 { font-size: 16pt; text-align: center; margin: 0 0 14px; }
+  h2 {
+    font-size: 12pt;
+    margin: 16px 0 6px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #999;
+  }
+  p { margin: 5px 0; }
+  ul, ol { margin: 4px 0; padding-right: 20px; }
+  li { margin: 3px 0; }
+  .en {
+    direction: ltr;
+    text-align: left;
+    font-family: "DejaVu Serif", "DejaVu Sans", serif;
+    font-size: 10.5pt;
+    line-height: 1.6;
+    margin: 6px 0;
+    padding: 6px 10px;
+    border-right: 3px solid #999;
+    background: #f6f6f6;
+  }
+  .m, .code {
+    font-family: "DejaVu Sans", "DejaVu Sans Mono", sans-serif;
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-size: 10.5pt;
+  }
+  .code {
+    font-family: "DejaVu Sans Mono", "DejaVu Sans", monospace;
+    display: block;
+    margin: 6px 0;
+    padding: 2px 0;
+  }
+  table { border-collapse: collapse; margin: 8px auto; }
+  th, td { border: 1px solid #777; padding: 3px 10px; text-align: center; }
+  th { font-weight: 600; background: #eee; }
+</style>
+</head>
+<body>
+
+<h1>پاسخ تمرین رمزنگاری کاربردی</h1>
+
+<h2>۱) رمز کتاب</h2>
+<p><b>الف)</b> متن اصلی:</p>
+<div class="en">He sitteth between the cherubims; the isles may be glad thereof; as the rivers in the south.</div>
+<p>روش: متن را به بلوک‌های ۸ حرفی می‌بریم. هر رقم کلید می‌گوید از بلوک متناظر کدام حرف برداشته شود. کلید ۷۳ رقم و متن ۵۸۴ حرف است، یعنی ۷۳ بلوک ۸ حرفی.</p>
+<p><b>ب)</b> امن نیست. فضای کلید <span class="m">8<sup>73</sup></span> است و جست‌وجوی کامل عملی نیست، ولی همین که چند حرف از متن اصلی معلوم باشد، رقم متناظر هر بلوک مستقیمًا خوانده می‌شود؛ یعنی با یک known-plaintext کوتاه کلید در می‌آید.</p>
+<p><b>ج)</b> امن نیست. این حالت امنیت از راه پنهان‌کاری الگوریتم است (security through obscurity) و با مهندسی معکوس یا لو رفتن روش از بین می‌رود. تازه اگر کلید را بدانیم و طول بلوک را حدس بزنیم (۸)، متن خوانده می‌شود.</p>
+
+<h2>۲) جایگذاری ساده</h2>
+<p>همان رمز داستان The Gold-Bug است.</p>
+<ul>
+  <li><b>الف)</b> پرتکرارترین نویسه <span class="m">8</span> است (۳۳ بار) و <span class="m">88</span> هم تکرار شده ⇒ <span class="m">8 = e</span>.</li>
+  <li><b>ب)</b> رشتهٔ <span class="m">;48</span> چند بار تکرار شده ⇒ <span class="m">; = t</span> و <span class="m">4 = h</span>.</li>
+  <li><b>ج)</b> بقیه: <span class="m">0=l</span>، <span class="m">)=s</span>، <span class="m">(=r</span>، <span class="m">6=i</span>، <span class="m">*=n</span>، <span class="m">‡=o</span>، <span class="m">†=d</span>، <span class="m">5=a</span>، <span class="m">3=g</span>، <span class="m">2=b</span>، <span class="m">1=f</span>، <span class="m">:=y</span>، <span class="m">?=u</span>، <span class="m">-=c</span>، <span class="m">.=p</span>، <span class="m">9=m</span>، <span class="m">¶=v</span>.</li>
+</ul>
+<p>متن اصلی:</p>
+<div class="en">A good glass in the bishop's hostel in the devil's seat forty-one degrees and thirteen minutes northeast and by north main branch seventh limb east side shoot from the left eye of the death's-head a bee-line from the tree through the shot fifty feet out.</div>
+
+<h2>۳) خاصیت مکمل در DES</h2>
+<p><b>الف)</b> ابتدا <span class="m">(A⊕B)′ = A′⊕B′</span>. در هر دور، ورودی S-box برابر <span class="m">E(L)⊕K<sub>i</sub></span> است. اگر L و K هر دو مکمل شوند:</p>
+<p class="code">E(L′) ⊕ K′<sub>i</sub> = E(L)′ ⊕ K′<sub>i</sub> = (E(L) ⊕ K<sub>i</sub>)′</p>
+<p>یعنی ورودی S-box مکمل می‌شود. S-box متقارن است، <span class="m">S(x̄) = S̄(x)</span>، پس خروجی S هم مکمل می‌شود و <span class="m">L′⊕P(S)′ = (L⊕P(S))′</span>. با استقرا در ۱۶ دور، هر دو نیمه مکمل می‌شوند و بعد از FP:</p>
+<p class="code">DES<sub>K′</sub>(X′) = (DES<sub>K</sub>(X))′</p>
+<p><b>ب)</b> بله. با این خاصیت، آزمودن کلید K جواب K′ را هم می‌دهد؛ پس عملاً <span class="m">2<sup>55</sup></span> کلید جست‌وجو می‌شود، نه <span class="m">2<sup>56</sup></span>. فضای مؤثر نصف می‌شود.</p>
+
+<h2>۴) ترکیب دو تابع درهم‌ساز</h2>
+<ol>
+  <li><span class="m">h(x) = f(x) ‖ g(x)</span> مقاوم است: اگر <span class="m">h(x)=h(x′)</span> آن‌گاه <span class="m">f(x)=f(x′)</span> و <span class="m">g(x)=g(x′)</span>، و چون دست‌کم یکی مقاوم است، <span class="m">x=x′</span>.</li>
+  <li><span class="m">h(x) = f(g(x))</span> مقاوم نیست. مثال: g تابع همانی (مقاوم) و <span class="m">f(x) =</span> بیت اول x (غیرمقاوم). آن‌گاه <span class="m">h(0)=h(1)</span>.</li>
+  <li><span class="m">h(x) = f(g(x)) ‖ g(f(x))</span> هم با همان مثال مقاوم نیست: <span class="m">h(0)=f(0)‖f(0)</span> و <span class="m">h(1)=f(1)‖f(1)</span> برابرند.</li>
+</ol>
+<p>پس فقط اولی تضمین‌شده مقاوم است.</p>
+
+<h2>۵) رمزنگاری با جدول جست‌وجو</h2>
+<p><b>الف)</b> جدول M3 (سطر z، ستون k):</p>
+<table>
+  <tr><th>z \ k</th><th>۱</th><th>۲</th><th>۳</th><th>۴</th><th>۵</th></tr>
+  <tr><th>۱</th><td>۵</td><td>۲</td><td>۴</td><td>۱</td><td>۵</td></tr>
+  <tr><th>۲</th><td>۱</td><td>۴</td><td>۲</td><td>۳</td><td>۲</td></tr>
+  <tr><th>۳</th><td>۳</td><td>۱</td><td>۵</td><td>۲</td><td>۳</td></tr>
+  <tr><th>۴</th><td>۴</td><td>۳</td><td>۱</td><td>۴</td><td>۴</td></tr>
+  <tr><th>۵</th><td>۲</td><td>۵</td><td>۳</td><td>۵</td><td>۱</td></tr>
+</table>
+<p>نمونه: <span class="m">M3[1][3] = 4</span>، چون <span class="m">k=3</span> ⇒ <span class="m">x=M1[3]=2</span> و در سطر ۲ از M2 عدد ۱ در ستون <span class="m">p=4</span> است.</p>
+<p><b>ب)</b> کلید مشترک k است.</p>
+<ul>
+  <li>رمزنگاری: <span class="m">x = M1[k]</span> (شماره سطر M2) و <span class="m">z = M2[x][p]</span>.</li>
+  <li>رمزگشایی: <span class="m">p = M3[z][k]</span>.</li>
+</ul>
+<p>مثال: <span class="m">k=3</span> و <span class="m">p=4</span> ⇒ <span class="m">x=2</span> و <span class="m">z=M2[2][4]=1</span>؛ رمزگشایی: <span class="m">M3[1][3]=4</span> ✓</p>
+<p><b>ج)</b> ضعیف است:</p>
+<ul>
+  <li>کلید فقط k است، یعنی N حالت؛ جداول عمومی‌اند.</li>
+  <li>با یک زوج معلوم <span class="m">(p,z)</span> کلید یکتا پیدا می‌شود: برای هر k چک کن <span class="m">M2[M1[k]][p] = z</span>؛ چون M1 جایگشت است فقط یک k جواب می‌دهد.</li>
+  <li>جدول M2 اندازهٔ <span class="m">N²</span> دارد؛ برای N بزرگ از نظر حافظه سنگین است.</li>
+  <li>رمز قطعی است (همان p همیشه همان z) و فقط یک عدد را رمز می‌کند؛ زنجیره‌سازی ندارد.</li>
+</ul>
+
+<h2>۶) رمز بلوکی ساده</h2>
+<p><b>الف)</b> رمزگشایی:</p>
+<p class="code">P = (C ⊟ K<sub>1</sub>) ⊕ K<sub>0</sub></p>
+<p><b>ب)</b> با دو زوج معلوم:</p>
+<p class="code">C ⊟ C′ = (P ⊕ K<sub>0</sub>) ⊟ (P′ ⊕ K<sub>0</sub>)  (mod 2<sup>32</sup>)</p>
+<p>این معادله فقط <span class="m">K<sub>0</sub></span> را دارد، ولی چون ⊕ و جمع با هم مخلوط شده‌اند حل بسته ندارد؛ باید <span class="m">2<sup>32</sup></span> مقدار <span class="m">K<sub>0</sub></span> امتحان شود و بعد <span class="m">K<sub>1</sub> = C ⊟ (P⊕K<sub>0</sub>)</span>. پس با دو زوج معلوم کار از <span class="m">2<sup>64</sup></span> به <span class="m">2<sup>32</sup></span> می‌رسد.</p>
+
+<h2>۷) رمز خطی</h2>
+<p>۱۲۸ بار رمزگشایی انتخاب‌شده: برای i از ۱ تا ۱۲۸ رمز <span class="m">c<sub>i</sub> = e<sub>i</sub></span> (فقط بیت i یک) را بگیر و <span class="m">p<sub>i</sub> = D(k, e<sub>i</sub>)</span> را حساب کن. چون EL خطی است <span class="m">EL(k,0)=0</span> و برای هر رمز c:</p>
+<p class="code">D(k, c) = ⊕<sub>i∈S</sub> p<sub>i</sub></p>
+<p>که S مجموعه بیت‌های یک c است. پس بدون دانستن کلید هر رمزی باز می‌شود.</p>
+
+<h2>۸) تابع درهم‌ساز بر پایهٔ RSA</h2>
+<p>با E = رمز RSA با کلید عمومی، کافی است:</p>
+<p class="code">C<sub>2</sub> = E(C<sub>1</sub>) ⊕ E(B<sub>1</sub>) ⊕ B<sub>2</sub></p>
+<p>آن‌گاه <span class="m">RSAH(C<sub>1</sub>,C<sub>2</sub>) = E(E(C<sub>1</sub>)⊕C<sub>2</sub>) = E(E(B<sub>1</sub>)⊕B<sub>2</sub>) = RSAH(B<sub>1</sub>,B<sub>2</sub>)</span>. یعنی برای هر <span class="m">C<sub>1</sub></span> می‌توان <span class="m">C<sub>2</sub></span> ساخت؛ پس مقاومت در برابر تصادم ضعیف (second preimage) ندارد.</p>
+
+<h2>۹) دیفی-هلمن با q=11 و α=2</h2>
+<ul>
+  <li><b>الف)</b> <span class="m">2<sup>6</sup> mod 11 = 9</span> ⇒ <span class="m">X<sub>A</sub> = 6</span>.</li>
+  <li><b>ب)</b> <span class="m">2<sup>8</sup> mod 11 = 3</span> ⇒ <span class="m">X<sub>B</sub> = 8</span>؛ <span class="m">K = 3<sup>6</sup> mod 11 = 729 mod 11 = 3</span>.</li>
+</ul>
+
+<h2>۱۰) کاربرد nonce</h2>
+<ul>
+  <li><b>Usage 1:</b> A اول nonce می‌فرستد و B آن را رمز می‌کند ⇒ A مطمئن می‌شود B کلید را دارد؛ احراز هویت یک‌طرفهٔ B برای A. مناسب وقتی A می‌خواهد طرف مقابل را بشناسد (مثل بررسی سرور توسط کلاینت).</li>
+  <li><b>Usage 2:</b> A اول nonce رمزشده می‌فرستد و B عین آن را برمی‌گرداند ⇒ B مطمئن می‌شود A کلید را دارد؛ احراز هویت A برای B. مناسب لاگین.</li>
+  <li><b>Usage 3:</b> هر دو طرف رمز می‌کنند و B مقدار <span class="m">f(N<sub>a</sub>)</span> را برمی‌گرداند ⇒ احراز هویت دوطرفه؛ f جلوی بازپخش همان مقدار را می‌گیرد. مناسب وقتی هر دو باید همدیگر را تأیید کنند.</li>
+</ul>
+
+<h2>۱۱) پروتکل سه‌مرحله‌ای X.509</h2>
+<p>مشکل: چون timestamp اختیاری است، C می‌تواند پیام‌ها را بازپخش کند و از A به‌عنوان oracle استفاده کند. آخرین پیام <span class="m">A{r<sub>B</sub>}</span> هیچ چیزی از چالش B (یعنی <span class="m">r<sub>A</sub></span> که B در پیام ۲ فرستاد) ندارد؛ C همان را به B می‌دهد و B فکر می‌کند با A حرف می‌زند.</p>
+<p>رفع بدون timestamp: پیام سوم باید هر دو nonce را برگرداند و B آن را چک کند:</p>
+<p class="code">A → B: A{r<sub>A</sub>, r<sub>B</sub>}</p>
+<p>یعنی B مطمئن شود <span class="m">r<sub>A</sub></span> همان مقداری است که خودش در پیام ۲ فرستاده. در حمله، C به A مقدار <span class="m">r′<sub>A</sub></span> (nonce خود A) را داده، پس جواب A شامل <span class="m">r<sub>A</sub></span> مورد انتظار B نیست و B آن را رد می‌کند.</p>
+
+<h2>۱۲) احراز هویت یک‌طرفه با رمزنگاری نامتقارن</h2>
+<p><b>الف)</b> B با یک nonce تصادفی <span class="m">R<sub>1</sub></span> از A می‌خواهد هویت خود را ثابت کند. A مقدار <span class="m">R<sub>1</sub></span> را با کلید خصوصی خودش رمز می‌کند (امضا) و B با کلید عمومی A باز می‌کند. اگر <span class="m">R<sub>1</sub></span> درست بود، B مطمئن می‌شود طرف مقابل A است، چون فقط A کلید خصوصی را دارد؛ nonce هم تازگی پیام را تضمین می‌کند. این پروتکل فقط A را برای B احراز می‌کند.</p>
+<p><b>ب)</b> حملهٔ نشست موازی: C می‌تواند A را به‌عنوان oracle امضا به کار ببرد. B به C چالش <span class="m">R<sub>1</sub></span> می‌دهد؛ C همان <span class="m">R<sub>1</sub></span> را در یک نشست جعلی به A می‌دهد و خود را B جا می‌زند؛ A امضای <span class="m">E(PR<sub>A</sub>, R<sub>1</sub>)</span> را می‌سازد و C آن را به B می‌فرستد ⇒ C جای A را می‌گیرد. علت: <span class="m">R<sub>1</sub></span> به هویت B گره نخورده. رفع: امضای <span class="m">(ID<sub>B</sub> ‖ R<sub>1</sub>)</span>.</p>
+
+</body>
+</html>

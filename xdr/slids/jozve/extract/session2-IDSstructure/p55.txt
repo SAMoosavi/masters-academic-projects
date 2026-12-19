@@ -1,0 +1,42 @@
+Evasion Method
+
+Description
+
+Difficulty
+
+Disable PT
+
+Modify MSRs or kernel
+config
+
+High
+
+Execute outside scope
+
+Use untraced regions
+or threads
+
+Medium
+
+Self-modifying code
+
+Obscure control flow
+
+Medium
+
+Buffer flooding
+
+Overwhelm trace
+output
+
+Medium
+
+Timing-based evasion
+
+Detect PT presence via Low–
+latency
+Medium
+
+امکانات پردازنده برای میانگیری فراخوانی های سیستمی
+
+

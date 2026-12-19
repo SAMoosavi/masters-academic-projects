@@ -1,0 +1,22 @@
+{
+ "citekey": "biere2024cadical",
+ "title": "CaDiCaL 2.0",
+ "authors": [
+  "Armin Biere",
+  "Tobias Faller",
+  "Katalin Fazekas",
+  "Mathias Fleury",
+  "Nils Froleyks",
+  "Florian Pollitt"
+ ],
+ "year": 2024,
+ "venue": "Computer Aided Verification (CAV 2024), LNCS, 133-152",
+ "doi": "10.1007/978-3-031-65627-9_7",
+ "url": "https://doi.org/10.1007/978-3-031-65627-9_7",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "0ae9db385ba5188a1bb26f49af8aa99bf60f9193545fa68b846e0a5237c27e7f",
+ "pdf": "sam-work/papers/biere2024cadical.pdf",
+ "pdf_note": "author-deposited copy (FreiDok) including CAV 2024 front matter; chapter starts at PDF p.7 = printed p.133"
+}

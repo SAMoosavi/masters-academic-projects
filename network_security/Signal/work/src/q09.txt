@@ -1,0 +1,135 @@
+[منبع: پیوست B.2]
+fresh. By Definition 4, this means that the Test(u, i, s) query satisfies:
+  (i) πui .status[s] = accept,
+ (ii) ¬πui .rev_session[s],
+(iii) for all j such that πui .sid[s] = πvj .sid[s], ¬πvj .rev_session[s], and
+(iv) cleanπui .type[s] (u, i, s)
+where v denotes πui .peerid, the identity of the intended peer to the Tested session, and cleanπui .type[s] (u, i, s) is
+a cleanness clause as referenced in Definition 4 and subsequent definitions, further restricting the adversary’s
+behaviour. In the following overview, we consider the case that the Tested session is the initiator; the responder
+is analogous.
+
+High-Level Overview of the Case Distinction
+
+    A high-level overview of the proof with its main game sequences and case distinctions is given in Figure 9.
+Stage 0. We start by proving the security of the stage 0 key that is output by the triple key-exchange during
+session setup. We show this via taking cases over the disjuncts in the cleantriple clause—over the different ways
+the session could be clean—noting that one of cleanLM (u, i), cleanEL (u, i, 0), cleanEM (u, i, 0) must be upheld.
+    We bound each of these probabilities in turn by the advantage of reduction algorithms to the security
+experiments of our primitives—to DH security using the GDH and ROM assumptions.
+Asymmetric stages. Next we consider the security of a stage s key such that stage s has stage type asym-ir or
+asym-ri. Again, we take cases over the different ways to satisfy the cleanness predicate, depending on the type
+of the stage. Most cases are of the form cleanEE , and for these we obtain a probability bound by replacing the
+DH ratchet keys and shared secrets with values from a GDH challenger.
+    The only case not of this form involves cleanstate , which describes a scenario where both recent ratchet
+keys were compromised but the previous stage was still secure. Secrecy here is intuitive, and the bound follows
+from an inductive argument: if an adversary could win in this manner, then, assuming GDH and ROM security,
+there is an adversary which could win against the previous stage.
+Symmetric stages. Finally, we consider the security of stage s keys of type sym. Here there is no disjunction in
+the cleanness predicate and hence only one case to consider. We replace the keys used to initialise the current
+sending chain with uniformly random values, since an adversary who could detect this could win against that
+previous stage.
+
+
+
+
+[تعریف ۳]
+key mk, , it saves that as the session key (k ) and sets the stage’s status to accept.
+
+
+                                                         15
+
+4.2. Key Indistinguishability Experiment
+    Having defined a multi-stage key exchange protocol, we can now set up the experiment for key indistin-
+guishability. As is typical in key exchange security models, the experiment establishes long-term keys and then
+allows the adversary to interact with the system. The adversary can direct parties to start sessions with particular
+medium-term keys, and can control the delivery of messages to parties (including modifying, dropping, delaying,
+and inserting messages). The adversary can learn various long-term or per-session secret information from
+parties via reveal queries, and at any point can choose a single stage of a single session to “test”. They are then
+given either the real session key from this stage, or a random key from the same keyspace, and asked to decide
+which was given. If they decide correctly, we say they win the experiment. This is formalized in the following
+definition and corresponding experiment.
+Definition 3 (Multi-stage key indistinguishability). Let Π be a key exchange protocol. Let nP , nM , nS , ns ∈ N.
+Let A be a probabilistic algorithm that runs in time polynomial in the security parameter. Define
+                                                            h                            i
+                         Advms-ind
+                             Π,nP ,nM ,nS ,ns (A) = |2 · Pr   Expms-ind
+                                                                 Π,nP ,nM ,nS ,ns (A) = 1  − 1|
+
+where the security experiment Expms-ind
+                                     Π,nP ,nM ,nS ,ns (A) is as defined in Figure 8. Note nS and ns are upper bounds
+on the number of sessions per party and number of stages per session that can be established. We call an
+adversary efficient if it runs in time polynomial in the security parameter.
+Note that Expms-ind includes the following global variables:
+  • b: a challenge bit
+  • tested = (u, i, s) or ⊥: recording the inputs to the query Test(u, i, s) or ⊥ if no Test query has happened
+Furthermore, Expms-ind extends the per-session state πui with the following experiment variables:
+      i                     λ                      i
+  • πu .rand[s] ∈ {0, 1} : random coins for πu ’s sth stage
+      i
+  • πu .preid ∈ {1, . . . , nM }: the index of the owner’s medium-term key to use
+      i
+  • πu .peerpreid ∈ {1, . . . , nM }: the index of the alleged peer’s medium-term key
+
+[تعریف ۴]
+graph, the edges can be seen as the individual secrets established between initiator and responder, on which the
+secrecy of the session keys is based. If the adversary cannot learn the secret corresponding to one of these
+edges, it cannot compute the session key. The adversary can learn the secret corresponding to an edge if it can
+compromise one of the two endpoints; thus, if an adversary can learn, e.g., the initiator A’s ikA and ekA , it can
+derive the secrets corresponding to all edges. A similar observation can be made for the responder.
+    A vertex cover7 of Figure 3 gives a way for the adversary to compute the relevant session key directly. We
+can think of our freshness predicate as excluding all such vertex covers; if all DH pairs were included in the
+KDF, this would yield the standard eCK freshness predicate.
+    In stages after the initial ones, we define modified freshness conditions to capture Signal’s post-compromise
+security properties. These conditions are recursive: either the stage was fresh already, or it becomes fresh
+through the introduction of new secrets.
+    The freshness predicate fresh for our experiment works hand-in-hand with a variety of sub-predicates
+(cleantriple , cleantriple+DHE , cleanasym-ir , cleanasym-ri , cleansym-ir and cleansym-ri ) which are highly specialized
+to Signal to capture the exact type of security achieved in Signal’s different types of stages. In turn, each of
+these sub-predicates are themselves based on a variety of underlying predicates (for example, cleanEL , cleanEM ,
+and cleanEE ). These sub-predicates are introduced in Sections 4.3.1 and 4.3.2, and 4.3.3.
+Definition 4 (Validity and freshness). Let s be a stage in the ith session at agent u, and let τ = πui .type[s]
+be its type (e.g. triple, triple+DHE, . . . ) as specified in Table 2. It is is valid if it has accepted and the
+adversary has not revealed either its session key or the session key of any session with the same identifier, and
+fresh if it additionally satisfies cleanness:
+                 cleanτ (u, i, s) is defined in the following sections
+                   valid(u, i, s) = (πui .status[s] = accept) ∧ ¬πui .rev_session[s]
+                                          ∧ ∀ j : πui .sid[s] = ππj i .peerid .sid[s] =⇒ ¬ππj i .peerid .rev_session[s]
+
+[شکل ۸]
+the security model. In particular, we do not include identities, because they are not included in Signal’s key
+derivation or associated data of encrypted messages. This means that the unknown key share attack against
+TextSecure [37] is not considered an attack in our model: Alice’s session with Eve will have the same session
+identifier as Bob’s session with Alice.
+
+4.3. Freshness
+    From a key exchange perspective, the novelty of Signal is the different security goals of different stages’
+session keys. The subtle differences between those security goals are captured in the details of the threat model.
+Previously, we provided the adversary with powerful queries with which it can break any protocol. We now
+define the so-called freshness predicate fresh to constrain that power, effectively specifying the details of the
+threat model.
+    Our goal when defining fresh is to describe the best security condition that might be provable for each of
+Signal’s message keys based on the protocol’s design; here, “best” is with respect to the maximal combinations
+of secrets learned by the adversary. That is, we use the structure of the protocol to infer which attacks cannot
+possibly be prevented, and rule them out by restricting the adversary. Our goal is to prove that, working from
+
+
+                                                         16
+
+   ms-ind
+ExpΠ,n P ,nM ,nS ,ns
+                     (A):                                                      RevSessKey(u, i, s):
+                                                                                    i
+        $
+ 1: b ← {0, 1}
+                                                                                1: πu .rev_session[s] ← true
+                                                                                             i
+                                                                                2: return πu   .k[s]
+ 2: tested ← ⊥
+ 3: // generate long-term and semi-static keys                                 RevLongTermKey(u):
+ 4: for u = 1 to nP do                                                          1: rev_ltku ← true
+ 5:
+                       $
+        (ipku , iku ) ← KeyGen()                                                2: return iku
+ 6:     for preid = 1 to nM do                                                 RevMedTermKey(u, preid):
+                                      $

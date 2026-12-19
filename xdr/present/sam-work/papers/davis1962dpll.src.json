@@ -1,0 +1,18 @@
+{
+ "citekey": "davis1962dpll",
+ "title": "A machine program for theorem-proving",
+ "authors": [
+  "Martin Davis",
+  "George Logemann",
+  "Donald Loveland"
+ ],
+ "year": 1962,
+ "venue": "Communications of the ACM 5(7):394-397",
+ "doi": "10.1145/368273.368557",
+ "url": "https://doi.org/10.1145/368273.368557",
+ "access": "paywalled",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

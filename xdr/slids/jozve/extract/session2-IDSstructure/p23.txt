@@ -1,0 +1,27 @@
+•
+
+•
+•
+
+•
+
+high-level, userfriendly API
+stable, documented
+interface
+offers extra features
+like Unicode handling,
+heap management,
+synchronization
+objects, and higherlevel file functions
+that combine multiple
+Native API calls.
+can add validation,
+error checking, and
+workarounds before
+calling the Native API.
+
+معماری سیستم عامل
+Native API
+more volatile;
+
+

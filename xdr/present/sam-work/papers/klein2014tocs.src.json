@@ -1,0 +1,23 @@
+{
+ "citekey": "klein2014tocs",
+ "title": "Comprehensive Formal Verification of an OS Microkernel",
+ "authors": [
+  "Gerwin Klein",
+  "June Andronick",
+  "Kevin Elphinstone",
+  "Toby Murray",
+  "Thomas Sewell",
+  "Rafal Kolanski",
+  "Gernot Heiser"
+ ],
+ "year": 2014,
+ "venue": "ACM Transactions on Computer Systems 32(1), Article 2",
+ "doi": "10.1145/2560537",
+ "url": "https://doi.org/10.1145/2560537",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "a7180c9cf6a5c8da455fdf3809e0fc8b8bbfb15f68c2e44ad74b676bf6b3bbb3",
+ "pdf": "sam-work/papers/klein2014tocs.pdf",
+ "pdf_note": "NICTA author copy (trustworthy.systems)"
+}

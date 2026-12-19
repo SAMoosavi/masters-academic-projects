@@ -1,0 +1,18 @@
+{
+ "citekey": "wetzler2014drat",
+ "title": "DRAT-trim: Efficient Checking and Trimming Using Expressive Clausal Proofs",
+ "authors": [
+  "Nathan Wetzler",
+  "Marijn J. H. Heule",
+  "Warren A. Hunt"
+ ],
+ "year": 2014,
+ "venue": "Theory and Applications of Satisfiability Testing (SAT 2014), LNCS, 422-429",
+ "doi": "10.1007/978-3-319-09284-3_31",
+ "url": "https://doi.org/10.1007/978-3-319-09284-3_31",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "5d40173c512cad111040f92064a1729bc30ec7ff74caa6f3a4901d6f680a9001",
+ "pdf": "sam-work/papers/wetzler2014drat.pdf"
+}

@@ -1,0 +1,66 @@
+رویکردهای نو ناظر در هسته سیستم عامل و سخت افزار
+Project
+
+Tamperproof
+
+Always Invoked
+
+Verifiable
+
+Notes
+
+seL4
+
+✅
+
+✅
+
+✅
+
+Best-known verified
+kernel
+
+CHERI
+
+✅
+
+✅
+
+🔶 (ISA only)
+
+HW-assisted
+memory safety
+
+MI6
+
+✅
+
+✅
+
+🔶 (partially)
+
+Secure multicore
+enclaves
+
+Ironclad
+
+✅
+
+✅
+
+✅
+
+Verified apps + OS
+stack
+
+Genode
+
+🔶 (modular)
+
+✅
+
+🔶
+
+Capability-based
+
+

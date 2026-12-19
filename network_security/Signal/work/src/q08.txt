@@ -1,0 +1,272 @@
+[قضیه ۱ و طرح اثبات]
+                                                              sym-ir (u, i, [sym-ir:x,y − 1]) x ≥ 0, y ≥ 2
+                                                       clean
+
+There is no stage of type sym-ri with x = 0, so (writing now s = [sym-ri:x,y])
+                                                        (
+                                                         cleanasym-ri (u, i, [asym-ri:x])     x ≥ 1, y = 1
+         cleansym-ri (u, i, s) = cleanstate (u, i, s) ∧
+                                                         cleansym-ri (u, i, [sym-ri:x,y − 1]) x ≥ 1, y ≥ 2
+We may write cleansym to denote cleansym-ir or cleansym-ri where it is clear which one we mean.
+
+Excluded attacks. Since no additional secrets are included in message keys derived from symmetric ratchet
+stages, these predicates simply require that the adversary has not compromised any previous state along the
+chain: neither the asymmetric stage which created the chain, nor any of the intermediate symmetric stages, are
+
+
+                                                               20
+
+permitted targets for queries. In other words, we exclude the attack in which the adversary corrupts a chain key
+and computes subsequent messages keys from it.
+
+5. Security Analysis
+    In this section we prove that Signal is a secure multi-stage key exchange protocol in the language of
+Section 4, under standard assumptions on the cryptographic building blocks.
+    The algorithms comprising the Signal protocol are given in Definition 1, and we summarise some key points
+below.
+    We have made a few minor reorganizations in Figure 6 compared to the actual implementation of Signal.
+We consider Signal to generate the first message keys for each chain at the same time that it initialises the
+chain, allowing us to consider these message keys as the session keys of the asymmetric stages. Similarly, we
+consider Bob to send his own one-time prekey eprepkB instead of relaying it via the server. We mark these
+extra steps in Dark red in Figure 6.
+KeyGen and MedTermKeyGen consist of uniform random sampling from the group.
+Activate depends on the invoked role. Our prekey reorganization described above means that the roles of
+initiator and responder are technically reversed: although intuitively Alice initiates a session in our presentation,
+in fact Bob sends the first message, namely his prekeys (first right-to-left flow of Figure 6(b). Thus, the activation
+algorithm for the responder (Bob) outputs a single one-time prekey and awaits a response. The activation
+algorithm for the initiator (Alice) outputs nothing and awaits incoming prekeys.
+Run is the core protocol algorithm. It admits various cases, which we briefly describe. If the incoming message
+is the first, Run builds a session as described previously: for Alice, it operates as in the left side of Figure 6(b)
+and outputs a message containing epkA ; for Bob, it operates as in the right side of Figure 6(b) and outputs
+nothing.
+     After that, there are two cases: Run is either invoked to process an incoming message, or to encrypt an
+outgoing one. We distinguish between incoming ratchet public keys (causing asymmetric updates) and incoming
+messages (causing symmetric updates).
+  (i) Outgoing message. Perform a symmetric sending update, modifying the current sending chain key and
+      using the resulting message key as the session key (left side of Figure 6(c)).
+ (ii) Incoming ratchet public key. If this ratchet public key has not been processed before, perform an asymmetric
+      update using it to derive new sending and receiving chain keys as in Figure 6(d). Advance both chains by
+      one step, and output the message keys as the session key for the two asymmetric sub-stages as indicated
+      in the figure.
+(iii) Incoming message. Use the message metadata to determine which receiving chain should be used for
+      decryption, and which position the message takes in the chain. Advance that chain (according to the right
+      side of Figure 6(c)) as many stages as necessary (possibly zero), storing for future use any message keys
+      that were thus generated. Return as the session key the next receiving message key.
+In the Signal protocol, old but unused receiving keys are stored at the peer for an implementation-dependent
+length of time, trading off forward security for transparent handling of outdated messages. This of course
+weakens the forward secrecy of the keys, though their other security properties remain the same. We choose
+not to model this weakened forward secrecy guarantee, passing only the latest chaining key from stage to stage.
+    With these definitions, we can consider the advantage of an adversary in a multi-stage key exchange security
+game against our model of the Signal protocol:
+Theorem 1. The Signal protocol is a secure multi-stage key exchange protocol under the GDH assumption
+and assuming all KDFs are random oracles. That is, if no efficient adversary can break the assumptions
+with non-negligible probability, then no efficient adversary can win the multi-stage key indistinguishability
+security experiment for Signal (and thereby distinguish any fresh message encryption key from random) with
+non-negligible probability.
+Proof (sketch). We give here a proof sketch. The full details and definitions of the security assumptions can be
+found in the Appendix. The proof considers of each stage type and sub-clause exhaustively, and is structured
+using the sequence-of-games technique.
+    A high-level overview of the proof with its main game sequences and case distinctions is given in the
+Appendix in Figure 9. In addition, the full proof is given in Appendix B.3.
+    Signal has many different types of stages, and we analyse each of them separately. Formally, we start with
+a sequence of generic game hops which apply to all cases, ruling out for instance the low-probability event that
+two randomly-generated DH keys collide. We then guess which session the adversary will choose as the Test
+session; since there can be only polynomially-many sessions this guess succeeds with non-negligible probability.
+This, we emphasise, is the source of the looseness in the proof.
+
+
+
+                                                         21
+
+    We then make a case distinction based on the stage type of the Tested session. Each stage type has its
+own cleanness predicate, and we deal with them in subcases. For example, if the adversary issues a query
+Test(u, i, [0]), then we are analysing stage [0], and if the stage type is triple, then we consider in turn the
+subcases where cleanLM (u, i), cleanEL (u, i, [0]), or cleanEM (u, i, [0]) are true.
+    For each subcase, we perform an additional game hop, relying on one of the security assumptions in the
+statement of the theorem. The initial game will be the standard multi-stage indistinguishability game ms-ind,
+and in the final games the session key will be replaced by a uniformly random value. By summing up the
+advantages along the way, we can obtain an overall bound on the success probability of the adversary.
+    The game hops in each of the subcases all build on a core type of reduction to GDH: the simulator queries
+for challenge values from the GDH oracle, inserting them into the game in place of certain DH public values
+and simulating the responses. We then intercept all adversarial calls to the random oracle, extracting the value
+taking the place of the GDH solution, and apply the DDH oracle to decide whether this value is indeed a
+solution. If it is then the simulator has broken GDH; if not, we continue the simulation. We will show that
+replacing the keys is not detectable by the adversary, and that violations of key indistinguishability imply
+solutions of the GDH challenge.
+    The challenger does not know in advance which adversary behaviour it is up against—only at the end of
+the game will the challenger know which of the clean predicates were satisfied. That is, the adversary might
+decide on the fly which session to Test and which clean predicate to satisfy. As such, no global reduction can
+be given. This is not a problem: in our proof, we are ultimately just ruling out classes of attacks. If an attack
+exists, it corresponds to some specific adversary, which is covered by one of our cases.
+
+Cases. We begin by considering the case that the Test(u, i, s) query was issued on the first stage (s = [0]). We
+break this up into two separate cases:
+  (i) the initial key exchange had stage type triple (so 3 separate pairs of DH shared secrets were used to
+      compute the master secret ms), or
+ (ii) the initial key exchange had stage type triple+DHE (so 4 separate pairs of DH shared secrets were used
+      to compute the master secret ms).
+Case 1: triple. In the first case, where Test(u, i, [0]) and πui .type[0] = triple, we see by Definition 5 that
+the following condition must be satisfied:
+                       cleanLM (u, i)      ∨       cleanEL (u, i, [0])     ∨       cleanEM (u, i, [0])
+
+Case 2: triple+DHE. In the second case, where Test(u, i, [0]) and πui .type[0] = triple+DHE, we see by
+Definition 6 that there is an additional disjunct cleanEE (u, i, [0]), and we must have
+      cleanLM (u, i)       ∨       cleanEL (u, i, [0])     ∨       cleanEM (u, i, [0])     ∨       cleanEE (u, i, [0])
+We consider each of these cases in turn, and by a game-hopping argument replace the relevant keys by random
+values, allowing us subsequently to replace the session keys with random values.
+Case 3: Asymmetric ratchet, initial stage. Next, we consider the security of the case that the Test(u, i, s)
+query was issued on the initial responder-to-initiator asymmetric stage s = [asym-ri:1]. We partition this
+into two cases corresponding to Definition 7: either the adversary has not issued queries that would break the
+cleanness of the root key from the first stage s = [0]; or the adversary did not inject malicious DH shares in the
+ephemeral shares used in the stage (which in particular, were generated in stage s = [0]). That is, we consider
+the case that Test(u, i, s = [asym-ri:1]) where πui .type[s] = asym-ri, and apply Definition 7 to conclude that
+                                                                          
+             cleanπui .type[0] (u, i, [0]) ∧ cleanstate (u, i, [asym-ir:1])    ∨       cleanEE (u, i, 0, 0)
+
+In a similar fashion to the argument for the initial handshake, we replace certain DH values by values from a
+GDH challenger, reducing indistinguishability of the session key of this stage to hardness of GDH.
+Case 4: Asymmetric ratchet, non-initial stages. We continue, considering the security of the case that the
+Test(u, i, s) query was issued in the xth asymmetric responder-to-initiator stage s = [asym-ri:x]. That is, we
+consider the case that Test(u, i, s = [asym-ri:x]), where x ≥ 2 and πui .type[s] = asym-ri. By Definition 7,
+
+[شکل ۹ و ساختار]
+fresh. By Definition 4, this means that the Test(u, i, s) query satisfies:
+  (i) πui .status[s] = accept,
+ (ii) ¬πui .rev_session[s],
+(iii) for all j such that πui .sid[s] = πvj .sid[s], ¬πvj .rev_session[s], and
+(iv) cleanπui .type[s] (u, i, s)
+where v denotes πui .peerid, the identity of the intended peer to the Tested session, and cleanπui .type[s] (u, i, s) is
+a cleanness clause as referenced in Definition 4 and subsequent definitions, further restricting the adversary’s
+behaviour. In the following overview, we consider the case that the Tested session is the initiator; the responder
+is analogous.
+
+High-Level Overview of the Case Distinction
+
+    A high-level overview of the proof with its main game sequences and case distinctions is given in Figure 9.
+Stage 0. We start by proving the security of the stage 0 key that is output by the triple key-exchange during
+session setup. We show this via taking cases over the disjuncts in the cleantriple clause—over the different ways
+the session could be clean—noting that one of cleanLM (u, i), cleanEL (u, i, 0), cleanEM (u, i, 0) must be upheld.
+    We bound each of these probabilities in turn by the advantage of reduction algorithms to the security
+experiments of our primitives—to DH security using the GDH and ROM assumptions.
+Asymmetric stages. Next we consider the security of a stage s key such that stage s has stage type asym-ir or
+asym-ri. Again, we take cases over the different ways to satisfy the cleanness predicate, depending on the type
+of the stage. Most cases are of the form cleanEE , and for these we obtain a probability bound by replacing the
+DH ratchet keys and shared secrets with values from a GDH challenger.
+    The only case not of this form involves cleanstate , which describes a scenario where both recent ratchet
+keys were compromised but the previous stage was still secure. Secrecy here is intuitive, and the bound follows
+from an inductive argument: if an adversary could win in this manner, then, assuming GDH and ROM security,
+there is an adversary which could win against the previous stage.
+Symmetric stages. Finally, we consider the security of stage s keys of type sym. Here there is no disjunction in
+the cleanness predicate and hence only one case to consider. We replace the keys used to initialise the current
+sending chain with uniformly random values, since an adversary who could detect this could win against that
+previous stage.
+
+
+
+
+                                                            28
+
+                                                              C1.1: cleanLM                   G4       G5   G6   G7
+                                     C1: triple               C1.2: cleanEL               Like C1.1
+                                                              C1.3: cleanEM               Like C1.1
+
+
+
+[بازی‌های G0 تا G3]
+
+                                                                                C5.1.1: x = 0, y = 1        Like C3.2
+                                                                 C5.1: i → r    C5.1.2: x > 0, y = 1        Like C3.2
+                                                                                C5.1.3: x ≥ 0, y > 1        Like C3.2
+                                 C5: Symmetric ratchet
+
+                                                                 C5.2: r → i              Like C5.1
+
+Figure 9: High-level overview of the proof structure. Games are identified by G0, G1, . . . , and main case distinctions by
+C1, C2, . . . ; G0 denotes the multi-stage security experiment from Section 4.2. In the PDF version of this document, such
+identifiers can be clicked to jump to the corresponding part of the proof.
+
+
+B.3. Proof of the Main Theorem
+
+Conventions. We remark on a few conventions which we adopt during the proof.
+    Many cases technically differ based on whether the actor of the Test session has the initiator or responder
+role. For example, the first session key derived by the initiator is from a sending chain, while the first one
+derived by the responder is from a receiving chain. Where the security arguments are identical except for
+obvious symmetries, we just consider the case of the initiator and leave the responder as analogous.
+    Signal uses HMAC and HKDF within the KDF invocations. We assume that the KDF invocations themselves
+(as defined in Figure 7) are random oracles, and thus need not make any assumptions on HMAC and HKDF
+specifically.
+    By breaki we mean the event that the adversary wins game Gi . By Advi we mean the advantage of the
+adversary against game Gi ; that is,
+                                              Advi := |2 Pr(breaki ) − 1|
+We aim to show that Adv0 is a negligible function of the security parameter. To avoid overfilling our subscripts,
+we overload where it is obvious which game is meant.
+Theorem 1. The Signal protocol is a secure multi-stage key exchange protocol under the GDH assumption
+and assuming all KDFs are random oracles. That is, if no efficient adversary can break the assumptions
+with non-negligible probability, then no efficient adversary can win the multi-stage key indistinguishability
+security experiment for Signal (and thereby distinguish any fresh message encryption key from random) with
+non-negligible probability.
+Proof. We begin by performing a series of game hops that affect all potential cases. After these, the game
+hops diverge depending on which case we are considering. See Figure 9 for a high-level overview of the proof
+structure and the case distinctions.
+
+
+
+
+                                                            29
+
+Game Hops for all Cases
+
+Game 0. This game equals the multi-stage security experiment described in Section 4.2. As such the advantage
+of the adversary against this game is Adv0 .
+
+Game 1. In this game we ensure no collision of honestly generated DH public keys. Specifically, the challenger
+C maintains a list L of all DH private values (for ik , prek , ek , eprek , rchk ) honestly generated during the game.
+If a DH private value appears twice, C aborts the simulation and the adversary automatically loses. For an
+adversary’s execution during the game, let nP denote the total number of parties, nS the maximum number of
+sessions, nM the maximum number of medium-term keys per party, and ns the maximum number of stages. We
+note that there are nP long-term keys in the game, a maximum of nM medium-term keys generated for each of
+the nP parties for a maximum of nM nP medium-term keys, and a maximum of ns ephemeral/ratchet keys per
+session for a total maximum of nS ns ephemeral/ratchet keys. This means a total maximum of nP + nP nM + nS ns
+DH keys in the list L, every pair of which must not collide. There are |L|    2    such pairs of DH keys to consider in
+the game. Each DH key in L is in the same group of order q so collides with another key in L with probability
+1/q . Therefore we have the following bound:
+
+                                                  nP +nP nM +nS ns
+                                                                   
+                                                            2
+                                          Adv0 ≤                           + Adv1
+                                                            q
+We now know that from this game onwards each honestly generated DH public key is unique. In future game
+hops we will replace certain DH values with ones sampled by a GDH challenger; this means that if these
+replacement values collide, we must abort the game and will therefore be unable to answer the GDH challenge.
+This will appear in game G4. Luckily, the probability of the GDH challenger producing colliding GDH challenge
+values is negligible (probability 1/q), as we will see.
+
+Game 2. In this game, the challenger guesses in advance the session πui against which the Test(u, i, s) query
+is issued: the challenger guesses a pair of indices (u∗ , i∗ ) ∈ [1..nP ] × [1..nS ]. Let T be the event that the
+adversary issues a Test query Test(u, i, s) where (u, i) 6= (u∗ , i∗ ). In this game, we abort if event T occurs; it
+is a transition based on a large failure event.
+    T will occur with probability 1/nS nP , and hence:
+                                                 Adv1 = nS nP Adv2
+   We remark that the bound we prove in this hop is not tight, and refer the reader to [3] for further discussions
+and impossibility results regarding tightness.
+
+Game 3. In this game, the challenger guesses an index v ∗ ∈ [nP ] and aborts if there exists a session πvj that
+matches the Test session πui but v 6= v ∗ . Note that it might be the case that no such matching πvj exists, but
+this game ensures that if such a πvj does exist, v is unique and known in advance by the challenger.
+    We must first show that there can exist at most one identity v with the same session identifier as πui (note v
+may have multiple sessions that match πui as the responder does not contribute freshness in the Triple-DH case).
+Alice’s session identifier for stage [0] contains ipkv (the identity public key of the peer). In G1 we ensured that
+all DH values were unique, and hence the claim holds.
+    It follows that the challenger’s guess is correct with probability 1/nP , and so (large failure event):
+                                                  Adv2 ≤ nP Adv3
+    In this game, we do not guess the partner session because the responder does not always contribute an
+ephemeral key. As such, it is perfectly possible for v to have multiple sessions that match the test πui because
+the adversary may replay πui ’s ephemeral key to multiple sessions of v , which only uses the same public key
+and medium term key. Only in triple+DHE does v contribute a ephemeral key (that is unique due to Game 1)
+and indeed in this case we will do another game hop to guess the unique partner session in advance.
+    Currently, we have derived the following probability bound:
+
+                                                nP +nP nM +nS ns
+                                                                   

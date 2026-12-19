@@ -1,0 +1,19 @@
+{
+ "citekey": "fichte2023silent",
+ "title": "The Silent (R)evolution of SAT",
+ "authors": [
+  "Johannes K. Fichte",
+  "Daniel Le Berre",
+  "Markus Hecher",
+  "Stefan Szeider"
+ ],
+ "year": 2023,
+ "venue": "Communications of the ACM 66(6):64-72",
+ "doi": "10.1145/3560469",
+ "url": "https://doi.org/10.1145/3560469",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "d641ba8beacda9f60033d09ca12c52e3cb9c0e2e5cd09b130adae51244170494",
+ "pdf": "sam-work/papers/fichte2023silent.pdf"
+}

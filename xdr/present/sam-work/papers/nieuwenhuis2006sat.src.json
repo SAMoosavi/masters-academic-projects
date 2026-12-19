@@ -1,0 +1,18 @@
+{
+ "citekey": "nieuwenhuis2006sat",
+ "title": "Solving SAT and SAT Modulo Theories: From an Abstract DPLL Procedure to DPLL(T)",
+ "authors": [
+  "Robert Nieuwenhuis",
+  "Albert Oliveras",
+  "Cesare Tinelli"
+ ],
+ "year": 2006,
+ "venue": "Journal of the ACM 53(6):937-977",
+ "doi": "10.1145/1217856.1217859",
+ "url": "https://doi.org/10.1145/1217856.1217859",
+ "access": "paywalled",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

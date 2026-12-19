@@ -1,0 +1,409 @@
+[نمادهای کلیدها، جدول ۱]
+(or the asymmetric stage which started this symmetric ratchet).
+    In the rest of this section, we state the cryptographic core of the Signal protocol that we analyze. We begin
+with some notation, including a list of the various keys used in the protocol, then examine how each stage of
+the protocol works.
+
+2.2. Notation – cryptographic primitives
+   Let g denote the generator of a group G of prime order q ; we write the group multiplicatively. Signal uses
+one of two elliptic curves to implement X3DH: curve X25519 [12] or curve X448 [42].
+
+
+                                                                    6
+
+                            ipkA        ikA     A’s long-term identity key pair
+
+
+
+            asymmetric
+                              B          B
+                         prepk       prek       B ’s medium-term (signed) prekey pair
+                         eprepkB     eprekB     B ’s ephemeral prekey pair (for the initial handshake)
+                                 A          A
+                           epk         ek       A’s ephemeral key pair (for the initial handshake)
+                          rchpkA
+                               x      rchkA
+                                          x     A’s xth ratchet key pair (for the xth asymmetric ratchet)
+
+                                      ckir
+                                        x,y     y th chaining key in the xth initiator–responder symmetric ratchet chain
+
+
+            symmetric
+                                      ckri
+                                        x,y     y th chaining key in the xth responder–initiator symmetric ratchet chain
+                                      mkir
+                                        x,y     y th message key in the xth initiator–responder symmetric ratchet chain
+                                      mkri
+                                        x,y     y th message key in the xth responder–initiator symmetric ratchet chain
+                                        rkx     xth root key on the asymmetric ratchet
+
+       TABLE 1: Keys used in the Signal protocol. Asymmetric key pairs show public and private components.
+
+
+
+    Signal uses key derivation functions in two different ways, as shown in Figure 7, applying either HMAC-SHA256
+[6] or HKDF [49] using SHA256 as indicated.
+    AEAD denotes an authenticated encryption scheme with associated data [68]. In Signal, this is an encrypt-then-
+MAC scheme: encryption is AES256 in CBC mode with PKCS#5 padding, and the MAC is HMAC-SHA256.
+This is the same combination originally used in TextSecure v3, which was shown by Frosch et al. [37] to have
+standard authenticated encryption security properties. Since our focus is on the key exchange portion, we omit
+details of the AEAD and treat it in a black-box fashion.
+    Sign is a signature scheme based on Ed25519 [13, 62]. We treat it as a black-box signature.
+
+2.3. Notation – sessions and stages
+                                        i
+     We denote A’s ith session by πA      . Note that a session refers to an execution of a protocol at a party, so in
+the normal run of the protocol between Alice and Bob, there will be two sessions: one at Alice, one at Bob.
+     Within a session, Signal admits a tree of various different stages, as shown in Figure 1 on page 5. We refer
+to stages using a term in [square brackets]. Each stage corresponds to the establishment of a new message
+encryption key.
+     The initial stage is [0]; the initiator retrieves the responder’s pre-key bundle of public keys from the key
+distribution server, then sends a flow to the responder.
+     Alice and Bob assign different roles to the stages they complete: Alice may consider some stage s as
+generating a sending key, while Bob considers his version of the same stage as generating a receiving key. To
+avoid persistent case distinctions, we adopt a role-agnostic naming scheme, describing stages as “-ir” if they
+are used for the initiator to send to the responder, and as “-ri” if they are used for the responder to send to the
+initiator. This maintains the invariant that stages with the same name generate the same key(s).
+     The asymmetric ratchet chain builds from the initial stage using alternating stages of two types. First,
+there is a flow from the responder to the initiator, denoted [asym-ri:1]. Upon receiving this flow, the initiator
+completes the asymmetric ratchet in a stage denoted [asym-ir:1]. They continue to alternate: [asym-ri:2],
+[asym-ir:2], and so on.
+     Symmetric ratchet chains are built from each stage of the asymmetric ratchet chain (including the initial
+stage), any time a party wants to send an additional application message before having received a response.
+Symmetric ratchet chain stages built from [asym-ri:x], for x ≥ 1, are denoted [sym-ri:x,1], [sym-ri:x,2],
+and so on. Symmetric ratchet chain stages [sym-ir:x,1], [sym-ir:x,2], and so on are built from [asym-ir:x],
+for x ≥ 1, and [0] for x = 0.
+
+2.4. Notation – keys
+    Signal distinguishes between at least ten different classes of key, which are summarized in Table 1.
+    Our convention is that keys are written in italics and end with the letter k. For asymmetric key pairs, the
+corresponding public key ends with the letters pk, and is always computed by group exponentiation with base g
+and the private key as the exponent: pk = g k . If the identity of the agent A who generates a key is unclear we
+mark this in superscript (i.e. kA ), but omit this where it is clear.
+    Every stage derives new keys. To identify these keys uniquely, we write the type of the stage deriving a key
+k in superscript, and the index of that stage in subscript. For example, mkri  x,y is the message key derived in
+stage [asym-ri:x,y]. Not all stages derive all keys: for example, there is no rksym-ri:x,y , since root keys are
+not affected by symmetric updates.
+
+
+                                                                     7
+
+                                          initiator          responder                         intended use
+                                                  A                   B
+             signed prekey                 prek                prek               medium-term, reused across sessions
+
+              identity key                  ikA                  ikB                   long-term, bound to identity
+                                               A                       B
+          one-time (pre)key                 ek                eprek               unique to each session, never reused
+
+Figure 3: Diffie–Hellman keys used in the initial handshake. The dashed line is optional: it is omitted from the session key
+derivation if eprekB is not sent. Note the asymmetry: when Alice initiates a session with Bob, her signed prekey is not
+used at all. Our freshness conditions in Section 4.3 on page 16 will be partially based on this graph.
+
+
+
+    For the purposes of modelling key exchange, the “session key” of each stage is the message key derived
+during that stage. The exact mapping of session keys to stages is shown in Table 2.
+    The naming scheme for keys is also role-agnostic: in intended operation, keys will be equal if and only if
+they have the same name. As with stages, agents have different intended uses for the same key: for example,
+the initiator would use the key mkirx,y for encrypting messages to send, and the responder would use the same
+key for decrypting received messages.
+    In our model, there are technically no stages [sym-ir:x,0] or [sym-ri:x,0], but there are keys with these
+indexes, since the first entry in each sending and receiving chain is created by the asymmetric update starting
+that chain (see Figure 1). We could equivalently think of Signal only deriving message keys in symmetric stages
+and allowing y = 0, in which case asymmetric stages would not derive message keys. Our formulation simply
+renumbers keys, so that every stage derives a message key.
+
+2.5. The protocol
+
+
+[تعریف ۱ و ۲]
+                                                          14
+
+    The level of generality is an important decision when designing a security model for a protocol like Signal:
+on one hand, a general model allows analysis of and comparison to other protocols; on the other, of necessity it
+does not allow fine-grained statements about the specific protocol under consideration. Our model lies towards
+the centre of this spectrum: we aim to keep the overall structure relatively independent of Signal (though of
+necessity we added support for medium-term keys), while the cleanness predicates described later allow us to
+make fine-grained assertions which capture as much as possible.
+Medium-term key authentication. Signal’s medium-term keys are signed by the same identity key used for
+DH, breaking key separation. Although there has been some analysis of this form of key reuse [28, 60], it is
+nontrivial to prove secure. We instead enforce authentication by fiat, allowing the adversary to select any of the
+medium-term keys owned by an agent, but not to inject their own. In the game, this is implemented as an extra
+argument when the adversary creates a new session.
+
+4.1. Multi-Stage Key Exchange Protocol
+Definition 1 (Multi-stage key exchange protocol). A multi-stage key exchange protocol Π is a tuple of algorithms,
+along with a keyspace K and a security parameter λ indicating the number of bits of randomness each session
+requires. The algorithms are:
+                  $
+   • KeyGen() 7→ (ipk , ik ): A probabilistic long-term key generation algorithm that outputs a long-term public
+     key / secret key pair (ipk , ik ). In Signal, these are called “identity keys”.
+                                 $
+   • MedTermKeyGen(ik ) 7→ (prepk , prek ): A probabilistic medium-term key generation algorithm that takes
+     as input a long-term secret key ik and outputs a medium-term public key / secret key pair (prepk , prek ).
+     In Signal, these are called “signed prekeys”; in the key exchange literature, they are sometimes called
+     “semi-static keys”.
+                                         $    0   0
+   • Activate(ik , prek , role, peerid) 7→ (π , m ): A probabilistic protocol activation algorithm that takes as input
+     a long-term secret key ik, a medium-term secret key prek, a role role ∈ {init, resp}, and optionally an
+     identifier of its intended peer peerid, and outputs a state π 0 and (possibly empty) outgoing message m0 .
+                             $     0   0
+   • Run(ik , prek , π, m) 7→ (π , m ): A probabilistic protocol execution algorithm that takes as input a long-term
+     secret key ik, a medium-term secret key prek, a state π , and an incoming message m, and outputs an
+     updated state π 0 and (possibly empty) outgoing message m0 .
+Definition 2 (State). A state π is a collection of the following variables:
+  • π.role ∈ {init, resp}: the instance’s role
+  • π.peerid: the identifier of the alleged peer
+  • π.peeripk: the peer’s long-term public key
+  • π.peerprepk: the peer’s medium-term public key
+  • π.status[s] ∈ {ε, active, accept, reject}: execution status for stage s, set to active upon start of a
+     new stage, and set to accept or reject by computation of the stage’s ratchet key.
+  • π.k[s] ∈ K: the session key output by stage s
+  • π.st[s]: any additional protocol state values that a previous stage gives as input to stage s (defined as part
+     of the protocol).
+  • π.sid[s]: the identifier of stage s of session π ; this is view the actor has of the session π in stage s, as
+     defined in Figure 6.
+  • π.type[s]: the type of freshness required for this stage to have security. For Signal, this is triple,
+     triple+DHE, asym-ir, asym-ri, sym-ir or sym-ri.
+The state of an instance π in our experiment models “real” protocol state that an implementation would keep
+track of and use during protocol execution. We will supplement this in the experiment with additional variables
+that are artificially added for the experiment. These are administrative identifiers, used to formally reason about
+what is happening in our security experiment, e.g., to identity sessions and partners.
+
+4.1.1. Instantiating Signal in terms of Definition 1. The KeyGen and MedTermKeyGen algorithms corre-
+spond to the first two lines of Figure 6(a).
+    Activate sets each party’s intended role, as well as optionally specifies the identifier of their intended peer.
+    The Run algorithm incorporates the rest of Figure 6; a state machine within the Run algorithm can
+straightforwardly decide which stage to execute based on the current state of the session as well as identifiers
+within the incoming real-world protocol messages that unambiguously distinguish stages.
+    The initiator and responder each learn and set peeripk and peerprepk during the execution of Run in
+Figure 6(b); the responder also learns and sets peerid during execution. In remaining calls to the Run algorithm,
+additional variables are set for each stage. Each stage’s state type (type) is set when the stage begins, and the
+stage’s status is set to active at the same time. The stage’s session identifier (sid) and state (st) are set within
+the stage as soon as the values indicated in Table 2 have been derived. When the stage computes its message
+
+[تعریف ۳ و متغیرهای آزمایش]
+key mk, , it saves that as the session key (k ) and sets the stage’s status to accept.
+
+
+                                                         15
+
+4.2. Key Indistinguishability Experiment
+    Having defined a multi-stage key exchange protocol, we can now set up the experiment for key indistin-
+guishability. As is typical in key exchange security models, the experiment establishes long-term keys and then
+allows the adversary to interact with the system. The adversary can direct parties to start sessions with particular
+medium-term keys, and can control the delivery of messages to parties (including modifying, dropping, delaying,
+and inserting messages). The adversary can learn various long-term or per-session secret information from
+parties via reveal queries, and at any point can choose a single stage of a single session to “test”. They are then
+given either the real session key from this stage, or a random key from the same keyspace, and asked to decide
+which was given. If they decide correctly, we say they win the experiment. This is formalized in the following
+definition and corresponding experiment.
+Definition 3 (Multi-stage key indistinguishability). Let Π be a key exchange protocol. Let nP , nM , nS , ns ∈ N.
+Let A be a probabilistic algorithm that runs in time polynomial in the security parameter. Define
+                                                            h                            i
+                         Advms-ind
+                             Π,nP ,nM ,nS ,ns (A) = |2 · Pr   Expms-ind
+                                                                 Π,nP ,nM ,nS ,ns (A) = 1  − 1|
+
+where the security experiment Expms-ind
+                                     Π,nP ,nM ,nS ,ns (A) is as defined in Figure 8. Note nS and ns are upper bounds
+on the number of sessions per party and number of stages per session that can be established. We call an
+adversary efficient if it runs in time polynomial in the security parameter.
+Note that Expms-ind includes the following global variables:
+  • b: a challenge bit
+  • tested = (u, i, s) or ⊥: recording the inputs to the query Test(u, i, s) or ⊥ if no Test query has happened
+Furthermore, Expms-ind extends the per-session state πui with the following experiment variables:
+      i                     λ                      i
+  • πu .rand[s] ∈ {0, 1} : random coins for πu ’s sth stage
+      i
+  • πu .preid ∈ {1, . . . , nM }: the index of the owner’s medium-term key to use
+      i
+  • πu .peerpreid ∈ {1, . . . , nM }: the index of the alleged peer’s medium-term key
+      i
+  • πu .rev_session[s] ∈ {true, false}: whether RevSessKey(u, i, s) was called or not; default false
+      i
+  • πu .rev_random[s] ∈ {true, false}: whether RevRand(u, i, s) was called or not; default false
+      i
+  • πu .rev_state[s] ∈ {true, false}: whether RevState(u, i, s) was called or not; default false
+
+We are working in the post-specified peer model, where the peer’s identity can be learned by the actor during
+the execution of the protocol, by virtue of learning the peer’s public key; and similarly for the peer’s semi-static
+key. (In Signal, the initiator will be activated with the identifier of their intended peer, but the responder will
+only learn the identity of their intended peer during protocol execution.) Certain aspects of the experiment
+require the administrative index of the corresponding key, and thus, we assume that πui .peerid is set to the
+corresponding identity upon πui .peeripk being set; and similarly for the semi-static key index πui .peerpreid upon
+πui .peerprepk being set. (Recall that experiment-only variables are in sans-serif .)
+
+4.2.1. Session identifiers. We define the session identifiers sid[s] for each stage [s] of Signal in Table 2. It is
+important to note that these session identifiers only exist in our model, not in the protocol specification itself.
+We use them to we define restrictions on the adversary’s allowed behaviour in our model, so that we can make
+precise security statements: we will generally restrict the adversary from making queries against any session
+with the same session identifier as the Test session. If two sessions have equal session identifiers we say that
+they are “matching”.
+    The precise components of the session identifiers are crucial to our definition of security: the more information
+is included in the session identifier, the more specific the restriction on the adversary and hence the stronger
+the security model. In particular, we do not include identities, because they are not included in Signal’s key
+
+[تعریف ۴]
+graph, the edges can be seen as the individual secrets established between initiator and responder, on which the
+secrecy of the session keys is based. If the adversary cannot learn the secret corresponding to one of these
+edges, it cannot compute the session key. The adversary can learn the secret corresponding to an edge if it can
+compromise one of the two endpoints; thus, if an adversary can learn, e.g., the initiator A’s ikA and ekA , it can
+derive the secrets corresponding to all edges. A similar observation can be made for the responder.
+    A vertex cover7 of Figure 3 gives a way for the adversary to compute the relevant session key directly. We
+can think of our freshness predicate as excluding all such vertex covers; if all DH pairs were included in the
+KDF, this would yield the standard eCK freshness predicate.
+    In stages after the initial ones, we define modified freshness conditions to capture Signal’s post-compromise
+security properties. These conditions are recursive: either the stage was fresh already, or it becomes fresh
+through the introduction of new secrets.
+    The freshness predicate fresh for our experiment works hand-in-hand with a variety of sub-predicates
+(cleantriple , cleantriple+DHE , cleanasym-ir , cleanasym-ri , cleansym-ir and cleansym-ri ) which are highly specialized
+to Signal to capture the exact type of security achieved in Signal’s different types of stages. In turn, each of
+these sub-predicates are themselves based on a variety of underlying predicates (for example, cleanEL , cleanEM ,
+and cleanEE ). These sub-predicates are introduced in Sections 4.3.1 and 4.3.2, and 4.3.3.
+Definition 4 (Validity and freshness). Let s be a stage in the ith session at agent u, and let τ = πui .type[s]
+be its type (e.g. triple, triple+DHE, . . . ) as specified in Table 2. It is is valid if it has accepted and the
+adversary has not revealed either its session key or the session key of any session with the same identifier, and
+fresh if it additionally satisfies cleanness:
+                 cleanτ (u, i, s) is defined in the following sections
+                   valid(u, i, s) = (πui .status[s] = accept) ∧ ¬πui .rev_session[s]
+                                          ∧ ∀ j : πui .sid[s] = ππj i .peerid .sid[s] =⇒ ¬ππj i .peerid .rev_session[s]
+
+[جدول ۲: شناسه‌ها و مقادیر مرحله]
+                                          ∧ ∀ j : πui .sid[s] = ππj i .peerid .sid[s] =⇒ ¬ππj i .peerid .rev_session[s]
+                                                                                                                           
+                                                                      u                          u
+
+                   fresh(u, i, s) = valid(u, i, s) ∧ cleanτ (u, i, s)
+  7. A vertex cover of a graph is a set of nodes incident to every edge.
+
+
+
+                                                                          17
+
+  stage                        session id                                input state       session key   output state(s)                           randomness
+  s                            π.sid[s]                                  π.st[s]           π.k[s]                                                  π.rand[s]
+                                                                                                                                                                †
+                                                                                           mkir          π.st[sym-ir:0,1] ← ckir
+                                                                                                                                                    i
+  0, type[0] = triple          (triple : ipki , ipkr , prepkr ,          ⊥                   0,0                              0,1                   ek , rchki0
+                                                                                                                                         †
+                                                                                                         π.st[asym-ri:1] ← rk1 , rchpki0
+                                                                                                                                 
+                                    epk , rchpki0 )
+                                          i
+
+
+                                                                                                                                                                     †
+                                                                                           mkir                                                     eki , rchki0
+                                                                                                                                                   
+  0, type[0] = triple+DHE      (triple+DHE : ipki , ipkr , prepkr ,      ⊥                   0,0         as for type[0] = triple
+                                                                                                                                                            ‡
+                                                                                                                                                     eprekr
+                                                                                                                                                   
+                                    epki , eprepkr , rchpki0 )
+
+                                                                                                                                                                ‡
+                                                                                           mkri          π.st[sym-ri:1,1] ← ckri                       rchkr1
+                                                                                                                                                   
+  asym-ri:1                    sid[0] k (asym-ri : rchpki0 , rchpkr1 )   rk1                 1,0                              1,1
+                                                                                                                                       ‡
+                                                                                                         π.st[asym-ir:1] ← tmp, rchkr1
+                                                                                                                               
+
+                                                                                                                                                                ‡
+                                                                                           mkri          π.st[sym-ri:x,1] ← ckri                       rchkrx
+                                                                                                                                                   
+  asym-ri:x, x ≥ 2             sid[asym-ir:x − 1]                        rkx                 x,0                              x,1
+                                                                                                                                       ‡
+                                                                                                         π.st[asym-ir:x] ← tmp, rchkrx
+                                                                                                                                    
+                                     k (asym-ri : rchpkrx )
+
+                                                                                                                                                                †
+                                                                                           mkir          π.st[sym-ri:x,1] ← ckri                       rchkix
+                                                                                                                                                   
+  asym-ir:x, x ≥ 1             sid[asym-ri:x] k (asym-ir : rchpkix )     tmp                 x,0                              x,1
+                                                                                                                                              †
+                                                                                                         π.st[asym-ri:x + 1] ← rkx+1 , rchkix
+                                                                                                                                      
+
+
+  sym-ri:x,y , x ≥ 1, y ≥ 1    sid[asym-ri:x] k (sym-ri : y)             ckri
+                                                                           x,y             mkri
+                                                                                             x,y         π.st[sym-ri:x,y + 1] ← ckri
+                                                                                                                                  x,y+1            ⊥
+
+  sym-ir:0,y , y ≥ 1           sid[0] k (sym-ir : y)                     ckir
+                                                                           0,y             mkir
+
+[فرض‌های سختی]
+their simulation is no longer trivial.
+    There is a proof obligation to show that the simulation of these queries does not allow an adversary to
+distinguish the two games. One way to do this is by using Gap-DH in the random oracle model, assuming that
+the KDF is a random oracle. In the simulation, whenever the adversary makes a query to the random oracle,
+the challenger tests the relevant part of the argument using the DDH oracle to determine whether the adversary
+has successfully derived the DH secret. If so, the simulation can terminate and the challenger uses this value in
+the Gap-DH game. This is the approach we take.
+    There are known issues with the ROM. An alternative to Gap-DH is to take a PRF-ODH (pseudorandom
+function with oracle DH) assumption, which effectively provides an oracle for session key computations, and
+(roughly) asserts that it is hard to solve computational DH even with access to the oracle. The game hop then
+takes the computational DH values from the PRF-ODH game, and answers RevSessKey queries by querying
+the oracle. The probability jump over the game is thus bounded by the PRF-ODH advantage.
+    There is a further complication in the case of Signal. In most normal DH protocols, there is only one method
+to compute a session key given a collection of secret inputs; such a method could be called a “combinator”. For
+example, in NAXOS the combinator hashes one long-term key and uses that as a DH exponential. In Signal, on
+the other hand, there are many different combinators, and the oracle we use must be sufficiently flexible to
+simulate all of them. Thus, we have the following options:
+ (i) Define a PRF-ODH game parameterised by the combinator K used to assemble secrets into the arguments
+     to the KDF. For each different type of key in Signal, assume hardness of this game and use this assumption
+     to justify a game hop.
+(ii) Assume that the KDF is a random oracle, and justify the game hop directly from the ROM and Gap-DH.
+We choose the latter option, since we believe that the former hardness assumption is not necessarily justified.
+However, we conjecture that a carefully-formulated PRF-ODH game could be proven hard in the ROM, and
+therefore that one proof could effectively take either option depending on the reader’s opinions. We leave such
+
+[تعریف ۱۰ و ۱۱]
+
+
+
+Appendix C.
+Achieving a Standard Model proof of the Signal Protocol
+     One drawback of the proof as it currently stands is that it sits within the random oracle model. This is
+an assumption which has received some criticism from parts of the cryptographic community because, while
+it is a useful assumption for proofs, it can never be satisfied in reality [9, 40]. There are even pathological
+constructions which are provably secure with random oracles, but which can never be secure when the random
+oracle is replaced with any concrete primitive [5, 20]. While the use of the random oracle model does not
+imply an attack, and in fact sometimes deliberately avoiding it can cause more severe problems [47], its use
+may be unsettling for some.
+     Therefore, in this section, we outline the process in which one could attempt a standard model proof of
+the Signal Protocol in our security model. This is not a straightforward task; a naive attempt would be by
+
+
+                                                            41
+
+retaining the current structure of our proof and replacing Gap-DH assumptions with a pair of DDH and PRF
+security assumptions. However, this approach does not fit. Similarly to previous proofs of TLS [31, 43], we
+find ourselves relying instead on the PRF-ODH assumption. There are many different variants of the PRF-ODH
+assumption throughout the literature; see [19] for a detailed exposition of these variants. However, the crux of
+the assumption is as follows. Given g u and g v , computing a function PRF(g uv , x) should be hard, even with
+choice of x and an oracle that computes values like PRF(g uw , x0 ) and PRF(g wv , x0 ) for chosen w 6= u, v .
+      Roughly speaking, the reason a PRF-ODH assumption is required is that there are long-lived keys used in
+key computations in Signal that must be simulated when they are substituted out in the game hops. Before, we
+used a random oracle—which, by definition, gives random replies that the simulator could just choose randomly
+but consistently—to simulate these key computations. Now, we need a Diffie-Hellman oracle from the PRF-ODH
+assumption to carry out the simulation. Because Signal computes keys using a PRF on Diffie-Hellman values,
+it seems at least plausible that some version of a PRF-ODH assumption may work for a proof.
+      Readers may ask why we cannot simply retain the current structure of our proof and replace the Gap-DH
+assumptions with a single PRF-ODH step. As discussed in Section 2 (and wholly unlike TLS), the Diffie-Hellman
+values used in Signal can be long-term, medium-term or ephemeral. These keys are also used in different
+combinations in key derivations. This difference requires that we not use a single PRF-ODH assumption, but
+a range of0 PRF-ODH assumptions
+                              0
+                                      that are parameterized by how many times the challenger will generate0
+PRF(g uv , x) and PRF(g u v , x) values upon being queried for a “left” or “right” PRF-ODH oracle (g v , x) or
+    0               0       0
+(g u , x) (where g u and g v are not one of the DH challenge values (g u , g v ) given by the challenger). We give
+a formal definition below from the work by Brendel et. al. [19].

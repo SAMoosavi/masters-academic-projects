@@ -1,0 +1,9 @@
+) مورد2(خواندنی
+
+• Sá, Bruno, Donato Ferraro, Everton de Matos, Rafail Psiakis, Andrea Marongiu,
+Andrea Bastoni, and Sandro Pinto. "Advanced Security through Hardware
+Capabilities: A Comprehensive Survey on CHERI Technology." ACM Computing
+Surveys 58, no. 15 (2026): 1-36.
+• https://sel4.systems/use.html
+
+

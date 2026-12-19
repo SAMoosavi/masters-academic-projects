@@ -1,0 +1,17 @@
+{
+ "citekey": "demoura2008z3",
+ "title": "Z3: An Efficient SMT Solver",
+ "authors": [
+  "Leonardo de Moura",
+  "Nikolaj Bjorner"
+ ],
+ "year": 2008,
+ "venue": "Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2008), LNCS, 337-340",
+ "doi": "10.1007/978-3-540-78800-3_24",
+ "url": "https://doi.org/10.1007/978-3-540-78800-3_24",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "71566178234b17068ea201d8f2d3ed9b367e5e82d0c5e32a28d36fbb77714328",
+ "pdf": "sam-work/papers/demoura2008z3.pdf"
+}

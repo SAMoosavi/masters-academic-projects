@@ -1,0 +1,17 @@
+{
+ "citekey": "demoura2011smt",
+ "title": "Satisfiability Modulo Theories: Introduction and Applications",
+ "authors": [
+  "Leonardo de Moura",
+  "Nikolaj Bjorner"
+ ],
+ "year": 2011,
+ "venue": "Communications of the ACM 54(9):69-77",
+ "doi": "10.1145/1995376.1995394",
+ "url": "https://doi.org/10.1145/1995376.1995394",
+ "access": "paywalled",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": null,
+ "pdf": null
+}

@@ -1,0 +1,13 @@
+bash: no job control in this shell
+[oracle@weblogic-target base_domain]$ id
+uid=1000(oracle) gid=1000(oracle) groups=1000(oracle)
+[oracle@weblogic-target base_domain]$ hostname
+bash: hostname: command not found
+[oracle@weblogic-target base_domain]$ uname -a
+Linux weblogic-target 7.2.8-9-omarchy #1 SMP PREEMPT_DYNAMIC Sat, 17 Oct 2026 22:09:33 +0000 x86_64 x86_64 x86_64 GNU/Linux
+[oracle@weblogic-target base_domain]$ cat /proc/1/cgroup | head -3
+0::/
+[oracle@weblogic-target base_domain]$ whoami
+oracle
+[oracle@weblogic-target base_domain]$ exit
+exit

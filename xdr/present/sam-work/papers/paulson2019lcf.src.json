@@ -1,0 +1,18 @@
+{
+ "citekey": "paulson2019lcf",
+ "title": "From LCF to Isabelle/HOL",
+ "authors": [
+  "Lawrence C. Paulson",
+  "Tobias Nipkow",
+  "Makarius Wenzel"
+ ],
+ "year": 2019,
+ "venue": "Formal Aspects of Computing 31(6):675-698",
+ "doi": "10.1007/s00165-019-00492-1",
+ "url": "https://doi.org/10.1007/s00165-019-00492-1",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "7be81bae46261bcc72f3f5d2485624c488fccb80523923286d58d68e44274acf",
+ "pdf": "sam-work/papers/paulson2019lcf.pdf"
+}

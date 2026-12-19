@@ -1,0 +1,10 @@
+Starting Nmap 7.95 ( https://nmap.org ) at 2026-11-01 16:10 UTC
+Nmap scan report for hw1-target.hw1-isolated (10.66.0.2)
+Host is up (0.000040s latency).
+
+PORT     STATE SERVICE VERSION
+7001/tcp open  http    Oracle WebLogic admin httpd 12.2.1.3 (T3 enabled)
+MAC Address: 72:2A:4F:B6:AD:6C (Unknown)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 11.48 seconds

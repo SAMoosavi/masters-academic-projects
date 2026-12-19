@@ -1,0 +1,21 @@
+ در ویندوزSRM (security reference monitor )
+1.User logs in (e.g., via Ctrl+Alt+Del).
+2.Winlogon invokes the LSA.
+3.LSA calls SAM (for local account) or Kerberos/Netlogon (for
+domain).
+4.SAM verifies the password hash → tells LSA if valid.
+5.LSA creates an access token containing:
+1. User SID
+2. Group SIDs
+3. Privileges
+4. Integrity level
+6.User process runs with this token.
+7.When the user tries to open a file:
+1. The SRM (via the I/O Manager) checks if the token has
+permission to access the file’s DACL.
+2. SRM either grants or denies access.
+
+LSA:Local security authority •
+SAM:Security Accounts Manager •
+
+

@@ -1,0 +1,13 @@
+‪Modified program
+‪Program
+‪RM
+
+نمونه ای از مفاهیم ذیل ناظر درون برنامه هدف
+
+‪Kernel
+
+‪Inlined Reference Monitor, IRM
+رصدگر مرجع در‪-خط
+از ‪ 1996طرح شده و هنوز مفهوم کاربردی و زنده ای است
+
+

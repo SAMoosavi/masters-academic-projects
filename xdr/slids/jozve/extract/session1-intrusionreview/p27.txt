@@ -1,0 +1,9 @@
+RetRun
+
+=
+
+1.Read the 8-byte (x64) value at the top of the stack ([RSP]).
+2.Set RIP (instruction pointer) to that value → jump there.
+3.Increment RSP by 8 (x64) — effectively "popping" the address.
+
+

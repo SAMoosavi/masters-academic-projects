@@ -1,0 +1,20 @@
+{
+ "citekey": "moskewicz2001chaff",
+ "title": "Chaff: Engineering an Efficient SAT Solver",
+ "authors": [
+  "Matthew W. Moskewicz",
+  "Conor F. Madigan",
+  "Ying Zhao",
+  "Lintao Zhang",
+  "Sharad Malik"
+ ],
+ "year": 2001,
+ "venue": "Proc. 38th Design Automation Conference (DAC 2001), 530-535",
+ "doi": "10.1145/378239.379017",
+ "url": "https://doi.org/10.1145/378239.379017",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "305124c23462e58afd1826dc1403082f479da78676465bc7cfd65a43613addf1",
+ "pdf": "sam-work/papers/moskewicz2001chaff.pdf"
+}

@@ -1,0 +1,18 @@
+{
+ "citekey": "elphinstone2013l3",
+ "title": "From L3 to seL4: What Have We Learnt in 20 Years of L4 Microkernels?",
+ "authors": [
+  "Kevin Elphinstone",
+  "Gernot Heiser"
+ ],
+ "year": 2013,
+ "venue": "Proc. 24th ACM Symposium on Operating Systems Principles (SOSP 2013), 133-150",
+ "doi": "10.1145/2517349.2522720",
+ "url": "https://doi.org/10.1145/2517349.2522720",
+ "access": "open",
+ "status": "VERIFIED",
+ "retrieved": "2026-11-12",
+ "sha256": "bdbf3332b3e5a1cc1374b02cb554575772ecbd21bb361f0c55fd8eeb23a6af37",
+ "pdf": "sam-work/papers/elphinstone2013l3.pdf",
+ "pdf_note": "NICTA author copy (trustworthy.systems)"
+}
