@@ -1,0 +1,11 @@
+LIBRARY ntoskrnl.exe
+EXPORTS
+IoCreateDevice
+IoCreateSymbolicLink
+IoDeleteDevice
+IoDeleteSymbolicLink
+IoCompleteRequest
+PsLookupProcessByProcessId
+ObDereferenceObject
+ObOpenObjectByPointer
+PsProcessType DATA

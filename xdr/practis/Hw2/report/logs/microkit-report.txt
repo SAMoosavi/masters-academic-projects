@@ -1,0 +1,161 @@
+# Initial Task (CapDL Initialiser) Details
+
+# IRQ Details
+
+# TCB Details
+	- TCB: 'tcb_camera'
+		* IP: 0x200000
+		* SP: 0xffffffe000
+		* IPC Buffer: 0xfffffff000
+		* Priority: 100
+		* CPU Affinity: 0
+		* Bound Objects:
+			-> CSpace: 'cnode_camera_root'
+			-> VSpace: 'pud_camera'
+			-> IPC Buffer: 'frame_ipcbuf_camera'
+			-> Fault Endpoint: 'ep_fault_monitor'
+			-> Scheduling Context: 'sched_context_camera'
+			-> Notification: 'ntfn_camera'
+
+	- TCB: 'tcb_control'
+		* IP: 0x200000
+		* SP: 0xffffffe000
+		* IPC Buffer: 0xfffffff000
+		* Priority: 200
+		* CPU Affinity: 0
+		* Bound Objects:
+			-> CSpace: 'cnode_control_root'
+			-> VSpace: 'pud_control'
+			-> IPC Buffer: 'frame_ipcbuf_control'
+			-> Fault Endpoint: 'ep_fault_monitor'
+			-> Scheduling Context: 'sched_context_control'
+			-> Notification: 'ntfn_control'
+
+	- TCB: 'tcb_monitor'
+		* IP: 0x200000
+		* SP: 0xffffffe000
+		* IPC Buffer: 0xfffffff000
+		* Priority: 255
+		* CPU Affinity: 0
+		* Bound Objects:
+			-> VSpace: 'pud_monitor'
+			-> IPC Buffer: 'frame_ipcbuf_monitor'
+			-> CSpace: 'cnode_monitor'
+			-> Scheduling Context: 'sched_context_monitor'
+
+
+# CNode Details
+	- CNode: 'cnode_camera'
+		* Slot: 1
+			-> Object: 'ntfn_camera'
+			-> Rights: Read
+			-> Badge: 0x0
+		* Slot: 3
+			-> Object: 'pud_camera'
+		* Slot: 4
+			-> Object: 'reply_camera'
+		* Slot: 11
+			-> Object: 'ntfn_control'
+			-> Rights: Write
+			-> Badge: 0x2
+		* Slot: 75
+			-> Object: 'ep_control'
+			-> Rights: Write, Grant Reply
+			-> Badge: 0x8000000000000001
+
+	- CNode: 'cnode_control'
+		* Slot: 1
+			-> Object: 'ep_control'
+			-> Rights: Read
+			-> Badge: 0x0
+		* Slot: 3
+			-> Object: 'pud_control'
+		* Slot: 4
+			-> Object: 'reply_control'
+		* Slot: 11
+			-> Object: 'ntfn_camera'
+			-> Rights: Write
+			-> Badge: 0x2
+
+	- CNode: 'cnode_monitor'
+		* Slot: 1
+			-> Object: 'ep_fault_monitor'
+			-> Rights: Read
+			-> Badge: 0x0
+		* Slot: 2
+			-> Object: 'reply_monitor'
+		* Slot: 10
+			-> Object: 'tcb_camera'
+		* Slot: 11
+			-> Object: 'tcb_control'
+
+	- CNode: 'cnode_camera_root'
+		* Slot: 0
+			-> Object: 'cnode_camera'
+
+	- CNode: 'cnode_control_root'
+		* Slot: 0
+			-> Object: 'cnode_control'
+
+
+# Architecture Specific Details
+
+# Kernel Objects Details: ID, Type, Name, Physical Address
+	0 - CNode: 'cnode_camera' @ 0x000060000000
+	1 - CNode: 'cnode_control' @ 0x000060004000
+	2 - CNode: 'cnode_monitor' @ 0x000060008000
+	3 - PageTable: 'pud_camera' @ 0x00006000c000
+	4 - PageTable: 'pud_control' @ 0x00006000e000
+	5 - PageTable: 'pud_monitor' @ 0x0000602ba000
+	6 - Page(4 KiB): 'frame_camera_stack_000000000' @ 0x0000602b9000
+	7 - Page(4 KiB): 'frame_camera_stack_000000001' @ 0x0000602bc000
+	8 - Page(4 KiB): 'frame_control_stack_000000000' @ 0x0000602bd000
+	9 - Page(4 KiB): 'frame_control_stack_000000001' @ 0x0000602be000
+	10 - Page(4 KiB): 'frame_elf_camera_000000000' @ 0x0000602bf000
+	11 - Page(4 KiB): 'frame_elf_camera_000000001' @ 0x0000602c0000
+	12 - Page(4 KiB): 'frame_elf_camera_000000002' @ 0x0000602c1000
+	13 - Page(4 KiB): 'frame_elf_control_000000000' @ 0x0000602c2000
+	14 - Page(4 KiB): 'frame_elf_control_000000001' @ 0x0000602c3000
+	15 - Page(4 KiB): 'frame_elf_control_000000002' @ 0x0000602c4000
+	16 - Page(4 KiB): 'frame_elf_monitor_000000000' @ 0x0000602c5000
+	17 - Page(4 KiB): 'frame_elf_monitor_000000001' @ 0x0000602c6000
+	18 - Page(4 KiB): 'frame_elf_monitor_000000002' @ 0x0000602c7000
+	19 - Page(4 KiB): 'frame_elf_monitor_000000003' @ 0x0000602c8000
+	20 - Page(4 KiB): 'frame_elf_monitor_000000004' @ 0x0000602c9000
+	21 - Page(4 KiB): 'frame_elf_monitor_000000005' @ 0x0000602ca000
+	22 - Page(4 KiB): 'frame_ipcbuf_camera' @ 0x0000602cb000
+	23 - Page(4 KiB): 'frame_ipcbuf_control' @ 0x0000602cc000
+	24 - Page(4 KiB): 'frame_ipcbuf_monitor' @ 0x0000602cd000
+	25 - Page(4 KiB): 'frame_monitor_stack' @ 0x0000602ce000
+	26 - Page(4 KiB): 'frame_mr_control_secret_000000000' @ 0x0000602cf000
+	27 - Page(4 KiB): 'frame_mr_shared_cfg_000000000' @ 0x0000602d0000
+	28 - PageTable: 'pd_camera_vaddr_0x200000' @ 0x0000602d1000
+	29 - PageTable: 'pd_camera_vaddr_0xffffe00000' @ 0x0000602d2000
+	30 - PageTable: 'pd_control_vaddr_0x200000' @ 0x0000602d3000
+	31 - PageTable: 'pd_control_vaddr_0xffffe00000' @ 0x0000602d4000
+	32 - PageTable: 'pd_monitor_vaddr_0x200000' @ 0x0000602d5000
+	33 - PageTable: 'pd_monitor_vaddr_0xffffe00000' @ 0x0000602d6000
+	34 - PageTable: 'pt_camera_vaddr_0x200000' @ 0x0000602d7000
+	35 - PageTable: 'pt_camera_vaddr_0x6400000' @ 0x0000602d8000
+	36 - PageTable: 'pt_camera_vaddr_0xfffffff000' @ 0x0000602d9000
+	37 - PageTable: 'pt_control_vaddr_0x200000' @ 0x0000602da000
+	38 - PageTable: 'pt_control_vaddr_0x6000000' @ 0x0000602db000
+	39 - PageTable: 'pt_control_vaddr_0x6400000' @ 0x0000602dc000
+	40 - PageTable: 'pt_control_vaddr_0xfffffff000' @ 0x0000602dd000
+	41 - PageTable: 'pt_monitor_vaddr_0x200000' @ 0x0000602de000
+	42 - PageTable: 'pt_monitor_vaddr_0xffffffd000' @ 0x0000602df000
+	43 - TCB: 'tcb_camera' @ 0x0000602e0000
+	44 - TCB: 'tcb_control' @ 0x0000602e1000
+	45 - TCB: 'tcb_monitor' @ 0x0000602e2000
+	46 - CNode: 'cnode_camera_root' @ 0x0000602e3000
+	47 - CNode: 'cnode_control_root' @ 0x0000602e3800
+	48 - SchedContext: 'sched_context_camera' @ 0x0000602e4000
+	49 - SchedContext: 'sched_context_control' @ 0x0000602e4100
+	50 - SchedContext: 'sched_context_monitor' @ 0x0000602e4200
+	51 - Notification: 'ntfn_camera' @ 0x0000602e4300
+	52 - Notification: 'ntfn_control' @ 0x0000602e4340
+	53 - Reply: 'reply_camera' @ 0x0000602e4380
+	54 - Reply: 'reply_control' @ 0x0000602e43a0
+	55 - Reply: 'reply_monitor' @ 0x0000602e43c0
+	56 - Endpoint: 'ep_control' @ 0x0000602e43e0
+	57 - Endpoint: 'ep_fault_monitor' @ 0x0000602e43f0

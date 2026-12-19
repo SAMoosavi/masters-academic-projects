@@ -1,0 +1,17 @@
+--- report/src/control.orig.c	2026-12-19 14:15:08.623427268 +0330
++++ report/src/control.c	2026-12-19 14:14:58.748236387 +0330
+@@ -2,9 +2,11 @@
+ #include <string.h>
+ #include <stdint.h>
+ 
+-/* Virtual addresses injected by Microkit via setvar_vaddr */
+-char secret_vaddr[0x1000];
+-char cfg_vaddr[0x1000];
++/* SDK 2.x: setvar_vaddr writes a word-sized symbol, so declare pointer holders */
++uintptr_t secret_vaddr_holder;
++uintptr_t cfg_vaddr_holder;
++#define secret_vaddr ((char *)secret_vaddr_holder)
++#define cfg_vaddr ((char *)cfg_vaddr_holder)
+ 
+ /* Intentionally small internal buffer; length is not checked */
+ #define FRAME_BUF_LEN 32

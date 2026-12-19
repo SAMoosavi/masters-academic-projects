@@ -1,0 +1,29 @@
+--- report/src/exercise.orig.system	2026-12-19 14:15:08.623427268 +0330
++++ report/src/exercise.system	2026-12-19 14:14:58.748236387 +0330
+@@ -6,21 +6,21 @@
+     <!-- Shared region: rw for control, r for camera -->
+     <memory_region name="shared_cfg" size="0x1000"/>
+ 
+-    <protection_domain name="control" priority="200" pp="true">
++    <protection_domain name="control" priority="200">
+         <program_image path="control.elf"/>
+-        <map mr="control_secret" vaddr="0x6000000" perms="rw" setvar_vaddr="secret_vaddr"/>
+-        <map mr="shared_cfg" vaddr="0x6400000" perms="rw" setvar_vaddr="cfg_vaddr"/>
++        <map mr="control_secret" vaddr="0x6000000" perms="rw" setvar_vaddr="secret_vaddr_holder"/>
++        <map mr="shared_cfg" vaddr="0x6400000" perms="rw" setvar_vaddr="cfg_vaddr_holder"/>
+     </protection_domain>
+ 
+     <protection_domain name="camera" priority="100">
+         <program_image path="camera.elf"/>
+         <!-- control_secret is intentionally not mapped here -->
+-        <map mr="shared_cfg" vaddr="0x6400000" perms="r" setvar_vaddr="cfg_vaddr"/>
++        <map mr="shared_cfg" vaddr="0x6400000" perms="r" setvar_vaddr="cfg_vaddr_holder"/>
+     </protection_domain>
+ 
+     <!-- Authorized channel 1: the only way for camera to talk to control -->
+     <channel>
+-        <end pd="camera" id="1"/>
++        <end pd="camera" id="1" pp="true"/>
+         <end pd="control" id="1"/>
+     </channel>
+ </system>

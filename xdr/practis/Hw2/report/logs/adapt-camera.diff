@@ -1,0 +1,15 @@
+--- report/src/camera.orig.c	2026-12-19 14:15:08.622427350 +0330
++++ report/src/camera.c	2026-12-19 14:14:58.748236387 +0330
+@@ -1,8 +1,10 @@
+ #include <microkit.h>
+ #include <string.h>
++#include <stdint.h>
+ 
+-/* Shared region mapped read-only into this protection domain */
+-char cfg_vaddr[0x1000];
++/* SDK 2.x: setvar_vaddr writes a word-sized symbol, so declare a pointer holder */
++uintptr_t cfg_vaddr_holder;
++#define cfg_vaddr ((char *)cfg_vaddr_holder)
+ 
+ /* Address that exercise.system maps only into the control PD */
+ #define CONTROL_SECRET_GUESS_ADDR 0x6000000UL

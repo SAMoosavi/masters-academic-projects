@@ -1,0 +1,13 @@
+$ cat /proc/sys/kernel/yama/ptrace_scope
+1
+
+$ ./camera_attack 22450 55a7e9bba030         # scope=1
+process_vm_readv failed: Operation not permitted
+
+$ sudo sysctl kernel.yama.ptrace_scope=0
+kernel.yama.ptrace_scope = 0
+
+$ ./camera_attack 22450 55a7e9bba030         # scope=0
+camera: read 63 bytes from control: "FLIGHT-CMD-7731"
+
+$ sudo sysctl kernel.yama.ptrace_scope=1     # restored

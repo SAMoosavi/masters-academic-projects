@@ -1,0 +1,55 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261219162155
+Username: VCU-\lab
+RunAs User: VCU-\lab
+Configuration Name: 
+Machine: VCU- (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File C:\lab\tools\s56_sign.ps1
+Process ID: 7564
+PSVersion: 5.1.26100.1591
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.1591
+BuildVersion: 10.0.26100.1591
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+=== 5-6 Bonus: Test Signing & kernel driver ===
+PS C:\lab> bcdedit /enum "{current}" | findstr /i "testsigning debug"
+testsigning             Yes
+debug                   Yes
+
+PS C:\lab> New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=HW2 Lab Test Driver" ...
+Certificate thumbprint = EFCBD090064DCBF19B547DB3825D38A1E27A8897
+
+PS C:\lab> Set-AuthenticodeSignature LabPidLookup.sys -Certificate $cert
+
+
+Status        : Valid
+StatusMessage : Signature verified.
+Path          : C:\lab\LabPidLookup.sys
+
+
+
+PS C:\lab> Get-AuthenticodeSignature LabPidLookup.sys
+
+
+Status        : Valid
+StatusMessage : Signature verified.
+Path          : C:\lab\LabPidLookup.sys
+
+
+
+
+PS C:\lab> sc.exe create LabPid type= kernel start= demand binPath= C:\lab\LabPidLookup.sys
+
+PS C:\lab> sc.exe start LabPid
+
+PS C:\lab> sc.exe query LabPid
+
+**********************
+Windows PowerShell transcript end
+End time: 20261219162203
+**********************

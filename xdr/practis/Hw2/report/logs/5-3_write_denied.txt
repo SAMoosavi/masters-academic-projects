@@ -1,0 +1,29 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261219153854
+Username: VCU-\lab
+RunAs User: VCU-\lab
+Configuration Name: 
+Machine: VCU- (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File C:\lab\tools\s53_2c.ps1
+Process ID: 6596
+PSVersion: 5.1.26100.1591
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.1591
+BuildVersion: 10.0.26100.1591
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS C:\lab> Add-Content C:\lab\testfile.txt "hello"
+PS>TerminatingError(Add-Content): "The running command stopped because the preference variable "ErrorActionPreference" or common parameter is set to Stop: Access to the path 'C:\lab\testfile.txt' is denied."
+WRITE FAILED: Access to the path 'C:\lab\testfile.txt' is denied.
+
+PS C:\lab> cmd /c "echo test > C:\lab\testfile.txt"
+Access is denied.
+cmd exit code = 1
+**********************
+Windows PowerShell transcript end
+End time: 20261219153857
+**********************

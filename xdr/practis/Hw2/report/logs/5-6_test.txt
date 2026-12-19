@@ -1,0 +1,43 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261219162224
+Username: VCU-\lab
+RunAs User: VCU-\lab
+Configuration Name: 
+Machine: VCU- (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File C:\lab\tools\s56_run.ps1
+Process ID: 7340
+PSVersion: 5.1.26100.1591
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.1591
+BuildVersion: 10.0.26100.1591
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS C:\lab> .\tools\bonus\um.exe 4
+=== Bonus 5-6: user-mode handle request (PID 4) ===
+[user] SeDebugPrivilege disabled (simulating an ordinary user-level process)
+[user] OpenProcess(PROCESS_ALL_ACCESS, FALSE, 4) -> 0000000000000000
+    OpenProcess denied: GetLastError() = 5 (0x5) Access is denied.
+[user] CreateFileA(\\.\LabPidLookup) -> 0000000000000124
+[user] DeviceIoControl(IOCTL_GET_PROC_HANDLE) -> ok=1 err=0 bytes=8
+[user] driver returned HANDLE = 0x128; usable in user mode
+[user] GetProcessId(handle) = 4 (expected 4), GetExitCodeProcess ok=1
+[user] PID 4 is System; QueryFullProcessImageName is not needed
+
+PS C:\lab> sc.exe query LabPid
+
+SERVICE_NAME: LabPid
+        TYPE               : 1  KERNEL_DRIVER
+        STATE              : 4  RUNNING
+                                (STOPPABLE, NOT_PAUSABLE, IGNORES_SHUTDOWN)
+        WIN32_EXIT_CODE    : 0  (0x0)
+        SERVICE_EXIT_CODE  : 0  (0x0)
+        CHECKPOINT         : 0x0
+        WAIT_HINT          : 0x0
+**********************
+Windows PowerShell transcript end
+End time: 20261219162228
+**********************

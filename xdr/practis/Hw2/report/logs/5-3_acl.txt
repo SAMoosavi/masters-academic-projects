@@ -1,0 +1,51 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261219153756
+Username: VCU-\lab
+RunAs User: VCU-\lab
+Configuration Name: 
+Machine: VCU- (Microsoft Windows NT 10.0.26100.0)
+Host Application: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -NoExit -NoProfile -ExecutionPolicy Bypass -File C:\lab\tools\s53_2a.ps1
+Process ID: 8648
+PSVersion: 5.1.26100.1591
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.1591
+BuildVersion: 10.0.26100.1591
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS C:\lab> New-Item -Path C:\lab\testfile.txt -ItemType File; icacls C:\lab\testfile.txt
+C:\lab\testfile.txt BUILTIN\Administrators:(I)(F)
+                    NT AUTHORITY\SYSTEM:(I)(F)
+                    BUILTIN\Users:(I)(RX)
+                    NT AUTHORITY\Authenticated Users:(I)(M)
+
+Successfully processed 1 files; Failed processing 0 files
+PS C:\lab> (Get-Acl C:\lab\testfile.txt).Access | Format-Table ...
+
+IdentityReference                           FileSystemRights AccessControlType IsInherited
+-----------------                           ---------------- ----------------- -----------
+BUILTIN\Administrators                           FullControl             Allow        True
+NT AUTHORITY\SYSTEM                              FullControl             Allow        True
+BUILTIN\Users                    ReadAndExecute, Synchronize             Allow        True
+NT AUTHORITY\Authenticated Users         Modify, Synchronize             Allow        True
+PS C:\lab> Get-Acl C:\lab\testfile.txt | Format-List
+Owner = BUILTIN\Administrators ; Group = VCU-\None
+DACL present = True ; ACE count = 4
+
+
+Path   : Microsoft.PowerShell.Core\FileSystem::C:\lab\testfile.txt
+Owner  : BUILTIN\Administrators
+Group  : VCU-\None
+Access : BUILTIN\Administrators Allow  FullControl
+         NT AUTHORITY\SYSTEM Allow  FullControl
+         BUILTIN\Users Allow  ReadAndExecute, Synchronize
+         NT AUTHORITY\Authenticated Users Allow  Modify, Synchronize
+Audit  : 
+Sddl   : O:BAG:S-1-5-21-597490990-992654778-321499282-513D:AI(A;ID;FA;;;BA)(A;ID;FA;;;SY)(A;ID;0x1200a9;;;BU)(A;ID;0x1301bf;;;AU)
+**********************
+Windows PowerShell transcript end
+End time: 20261219153801
+**********************
